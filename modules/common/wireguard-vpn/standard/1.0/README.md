@@ -54,7 +54,7 @@ Enabled by default to allow proper VPN routing. Can be disabled if not needed.
 
 - Server private keys are stored as Kubernetes secrets
 - VPN pods run with necessary privileges for network configuration
-- Service endpoints are internet-facing by default (configure security groups/firewall rules accordingly). Set `spec.internal_load_balancer: true` to use a VPC-internal load balancer on AWS and Azure instead; flipping it on a running instance replaces the load balancer, so the endpoint address changes
+- Service endpoints are internet-facing by default (configure security groups/firewall rules accordingly). Set `spec.internal_load_balancer: true` to use a VPC-internal load balancer on AWS, Azure and GCP (`networking.gke.io/load-balancer-type: Internal`) instead; flipping it on a running instance replaces the load balancer, so the endpoint address changes
 - Consider implementing network policies to restrict VPN pod access
 
 ## Peer Management

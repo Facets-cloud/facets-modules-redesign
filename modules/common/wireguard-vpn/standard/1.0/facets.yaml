@@ -55,7 +55,7 @@ spec:
       type: boolean
       title: Internal Load Balancer
       description: Expose the VPN server on a VPC-internal load balancer (AWS NLB scheme
-        internal, Azure internal LB) instead of an internet-facing one. Changing this
+        internal, Azure internal LB, GKE internal passthrough LB) instead of an internet-facing one. Changing this
         replaces the load balancer and its address.
       default: false
   required:

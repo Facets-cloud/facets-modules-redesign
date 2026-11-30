@@ -6,7 +6,7 @@ variable "instance" {
     spec = object({
       namespace         = optional(string, "")
       enable_ip_forward = optional(bool, true)
-      # true = VPC-internal LB (AWS NLB scheme internal / Azure internal LB)
+      # true = VPC-internal LB (AWS NLB scheme internal / Azure / GKE internal LB)
       internal_load_balancer = optional(bool, false)
     })
   })
