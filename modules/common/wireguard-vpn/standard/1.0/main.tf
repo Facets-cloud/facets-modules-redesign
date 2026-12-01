@@ -4,6 +4,7 @@ locals {
   enable_ip_forward   = lookup(local.spec, "enable_ip_forward", true)
   service_annotations = lookup(local.spec, "service_annotations", {})
   service_type        = "LoadBalancer" # Fixed service type for Wireguard VPN
+  internal_lb         = lookup(local.spec, "internal_load_balancer", false)
 
   # Get kubernetes details to determine cloud provider
   kubernetes_details_input = lookup(var.inputs, "kubernetes_details", {})
@@ -37,12 +38,14 @@ locals {
   ]
 
   # Cloud-specific service annotations
-  cloud_service_annotations = {
+  cloud_service_annotations = merge({
     "service.beta.kubernetes.io/aws-load-balancer-type"            = "external"
     "service.beta.kubernetes.io/aws-load-balancer-nlb-target-type" = "ip"
-    "service.beta.kubernetes.io/aws-load-balancer-scheme"          = "internet-facing"
-    "service.beta.kubernetes.io/azure-load-balancer-internal"      = "false"
-  }
+    "service.beta.kubernetes.io/aws-load-balancer-scheme"          = local.internal_lb ? "internal" : "internet-facing"
+    "service.beta.kubernetes.io/azure-load-balancer-internal"      = tostring(local.internal_lb)
+    }, local.internal_lb ? {
+    "networking.gke.io/load-balancer-type" = "Internal"
+  } : {})
 }
 
 # Deploy Wireguard CRD using any-k8s-resource utility module
