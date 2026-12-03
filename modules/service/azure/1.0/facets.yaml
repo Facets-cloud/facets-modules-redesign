@@ -66,6 +66,16 @@ spec:
   title: AWS Cloud Service
   type: object
   properties:
+    enable_actions:
+      type: boolean
+      title: Enable Actions
+      description: Create this service's resource actions (rollout restart, scale down, scale up). Turn off to leave them out.
+      default: true
+      x-ui-visible-if:
+        field: spec.type
+        values:
+        - application
+        - statefulset
     type:
       type: string
       title: Service Type
