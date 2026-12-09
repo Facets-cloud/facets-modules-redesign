@@ -203,12 +203,18 @@ variable "inputs" {
     kubernetes_details = object({
       attributes = optional(any, {})
       interfaces = optional(any, {})
+      # Set instead of attributes when the blueprint wires the cluster's "attributes" output.
+      cluster_endpoint       = optional(string)
+      cluster_ca_certificate = optional(string)
     })
 
     # Required: GCP cloud account with project_id
     gcp_cloud_account = object({
       attributes = object({
         project_id = string
+        # Used by the scale actions to reach the cluster.
+        credentials                 = optional(string)
+        impersonate_service_account = optional(string)
       })
       interfaces = optional(any, {})
     })

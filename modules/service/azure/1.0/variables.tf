@@ -180,6 +180,11 @@ variable "inputs" {
     kubernetes_details = object({
       attributes = optional(any, {})
       interfaces = optional(any, {})
+      # Set instead of attributes when the blueprint wires the cluster's "attributes" output.
+      cluster_endpoint       = optional(string)
+      cluster_ca_certificate = optional(string)
+      client_certificate     = optional(string)
+      client_key             = optional(string)
     })
 
     # Required: Node pool details
