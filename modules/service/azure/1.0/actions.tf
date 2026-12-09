@@ -86,6 +86,11 @@ resource "facets_tekton_action_kubernetes" "scale_down_deployment" {
   facets_environment   = var.environment
   facets_resource      = var.instance
 
+  # Scale releases run every Task labelled with the matching release type.
+  labels = {
+    "facets.cloud/release-type" = "scale-down"
+  }
+
   description = "This task scales down Kubernetes service to 0 replicas based on labels."
   steps = [
     {
@@ -170,6 +175,11 @@ resource "facets_tekton_action_kubernetes" "scale_up_deployment" {
   facets_resource_name = var.instance_name
   facets_environment   = var.environment
   facets_resource      = var.instance
+
+  # Scale releases run every Task labelled with the matching release type.
+  labels = {
+    "facets.cloud/release-type" = "scale-up"
+  }
 
   description = "This task scales up Kubernetes deployments to their original replica count based on stored annotation."
   steps = [
@@ -340,6 +350,11 @@ resource "facets_tekton_action_kubernetes" "scale_down_statefulset" {
   facets_environment   = var.environment
   facets_resource      = var.instance
 
+  # Scale releases run every Task labelled with the matching release type.
+  labels = {
+    "facets.cloud/release-type" = "scale-down"
+  }
+
   description = "This task scales down Kubernetes statefulsets to 0 replicas based on labels."
   steps = [
     {
@@ -424,6 +439,11 @@ resource "facets_tekton_action_kubernetes" "scale_up_statefulset" {
   facets_resource_name = var.instance_name
   facets_environment   = var.environment
   facets_resource      = var.instance
+
+  # Scale releases run every Task labelled with the matching release type.
+  labels = {
+    "facets.cloud/release-type" = "scale-up"
+  }
 
   description = "This task scales up Kubernetes statefulsets to their original replica count based on stored annotation."
   steps = [
