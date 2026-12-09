@@ -211,6 +211,11 @@ locals {
         echo "No recorded replica count for $KIND/$NAME, leaving it unchanged"
         continue
       fi
+      # A 0 recorded by older actions, or anything unparsable, is not the count to restore.
+      if ! [[ "$ORIGINAL" =~ ^[0-9]+$ ]] || [ "$ORIGINAL" -le 0 ]; then
+        echo "Recorded count for $KIND/$NAME is $ORIGINAL; not restoring" >&2
+        continue
+      fi
       kubectl scale "$KIND" "$NAME" -n "$NAMESPACE" --replicas="$ORIGINAL"
       # Removed only after the scale, so a failed run keeps the count for the retry.
       kubectl annotate "$KIND" "$NAME" -n "$NAMESPACE" "workflow.facets.cloud/original-replicas-"
@@ -301,25 +306,40 @@ resource "facets_scale_actions" "statefulset" {
 # uses for this cluster, and writes a short-lived token kubeconfig. Values the module marks
 # secret travel in credentials, so they reach the pod from a Secret, never the Task spec.
 locals {
-  scale_credentials = {
+  # The cluster's kubernetes interface also carries the host and CA; attributes win when set.
+  scale_k8s_interface = try(var.inputs.kubernetes_details.interfaces.kubernetes, {})
+  scale_k8s_host = try(coalesce(
+    try(var.inputs.kubernetes_details.attributes.cluster_endpoint, null),
+    try(local.scale_k8s_interface.host, null),
+  ), "")
+  scale_k8s_ca = try(coalesce(
+    try(var.inputs.kubernetes_details.attributes.cluster_ca_certificate, null),
+    try(local.scale_k8s_interface.cluster_ca_certificate, null),
+  ), "")
+
+  # The provider rejects null values; the step reports what is missing instead.
+  scale_credentials = { for k, v in {
     TARGET_ROLE_ARN    = var.inputs.cloud_account.attributes.aws_iam_role
     TARGET_EXTERNAL_ID = var.inputs.cloud_account.attributes.external_id
-    K8S_CA             = var.inputs.kubernetes_details.attributes.cluster_ca_certificate
-  }
+    K8S_CA             = local.scale_k8s_ca
+  } : k => v == null ? "" : v }
 
   scale_kubeconfig_step = {
     name  = "kubeconfig"
     image = "amazon/aws-cli:2.43.5"
-    env = {
+    env = { for k, v in {
       KUBECONFIG     = local.scale_kubeconfig
-      CLUSTER_NAME   = var.inputs.kubernetes_details.attributes.cluster_name
+      CLUSTER_NAME   = try(var.inputs.kubernetes_details.attributes.cluster_name, null)
       CLUSTER_REGION = var.inputs.cloud_account.attributes.aws_region
-      K8S_HOST       = var.inputs.kubernetes_details.attributes.cluster_endpoint
-    }
+      K8S_HOST       = local.scale_k8s_host
+    } : k => v == null ? "" : v }
     script = <<-EOT
       #!/bin/bash
       set -euo pipefail
       : "$${K8S_HOST:?missing cluster endpoint}" "$${K8S_CA:?missing cluster CA certificate}"
+      : "$${TARGET_ROLE_ARN:?missing cloud account role}" "$${CLUSTER_NAME:?missing cluster name}" "$${CLUSTER_REGION:?missing cluster region}"
+      # The pod sets no AWS region, and the STS call fails without one.
+      export AWS_DEFAULT_REGION="$${AWS_DEFAULT_REGION:-$CLUSTER_REGION}"
       CREDS=$(aws sts assume-role --role-arn "$TARGET_ROLE_ARN" \
         $${TARGET_EXTERNAL_ID:+--external-id "$TARGET_EXTERNAL_ID"} \
         --role-session-name facets-scale \

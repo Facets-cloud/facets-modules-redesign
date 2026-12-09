@@ -211,6 +211,11 @@ locals {
         echo "No recorded replica count for $KIND/$NAME, leaving it unchanged"
         continue
       fi
+      # A 0 recorded by older actions, or anything unparsable, is not the count to restore.
+      if ! [[ "$ORIGINAL" =~ ^[0-9]+$ ]] || [ "$ORIGINAL" -le 0 ]; then
+        echo "Recorded count for $KIND/$NAME is $ORIGINAL; not restoring" >&2
+        continue
+      fi
       kubectl scale "$KIND" "$NAME" -n "$NAMESPACE" --replicas="$ORIGINAL"
       # Removed only after the scale, so a failed run keeps the count for the retry.
       kubectl annotate "$KIND" "$NAME" -n "$NAMESPACE" "workflow.facets.cloud/original-replicas-"
@@ -304,8 +309,19 @@ resource "facets_scale_actions" "statefulset" {
 # Task spec.
 locals {
   # The cluster's fields arrive under attributes from its default output, or flat from its
-  # "attributes" output, depending on how the blueprint wires this input.
-  scale_cluster = merge(var.inputs.kubernetes_details, var.inputs.kubernetes_details.attributes)
+  # "attributes" output, depending on how the blueprint wires this input. Its kubernetes
+  # interface carries them too, so it is the fallback. "" when no source has a value.
+  scale_k8s_interface = try(var.inputs.kubernetes_details.interfaces.kubernetes, {})
+  # Each field of the cluster mapped to its key in the kubernetes interface.
+  scale_cluster_fields = {
+    cluster_endpoint       = "host"
+    cluster_ca_certificate = "cluster_ca_certificate"
+  }
+  scale_cluster = { for field, interface_key in local.scale_cluster_fields : field => try(coalesce(
+    try(var.inputs.kubernetes_details.attributes[field], null),
+    var.inputs.kubernetes_details[field],
+    try(local.scale_k8s_interface[interface_key], null),
+  ), "") }
 
   # The provider rejects null values; the step reports what is missing instead.
   # credentials is null for an account linked by impersonation.
@@ -322,7 +338,7 @@ locals {
     env = {
       KUBECONFIG                  = local.scale_kubeconfig
       IMPERSONATE_SERVICE_ACCOUNT = local.scale_impersonate_sa == null ? "" : local.scale_impersonate_sa
-      K8S_HOST                    = local.scale_cluster.cluster_endpoint == null ? "" : local.scale_cluster.cluster_endpoint
+      K8S_HOST                    = local.scale_cluster.cluster_endpoint
     }
     script = <<-EOT
       #!/bin/bash

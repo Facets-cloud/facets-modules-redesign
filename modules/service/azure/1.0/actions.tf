@@ -211,6 +211,11 @@ locals {
         echo "No recorded replica count for $KIND/$NAME, leaving it unchanged"
         continue
       fi
+      # A 0 recorded by older actions, or anything unparsable, is not the count to restore.
+      if ! [[ "$ORIGINAL" =~ ^[0-9]+$ ]] || [ "$ORIGINAL" -le 0 ]; then
+        echo "Recorded count for $KIND/$NAME is $ORIGINAL; not restoring" >&2
+        continue
+      fi
       kubectl scale "$KIND" "$NAME" -n "$NAMESPACE" --replicas="$ORIGINAL"
       # Removed only after the scale, so a failed run keeps the count for the retry.
       kubectl annotate "$KIND" "$NAME" -n "$NAMESPACE" "workflow.facets.cloud/original-replicas-"
@@ -301,22 +306,35 @@ resource "facets_scale_actions" "statefulset" {
 # secret travel in credentials, so they reach the pod from a Secret, never the Task spec.
 locals {
   # The cluster's fields arrive under attributes from its default output, or flat from its
-  # "attributes" output, depending on how the blueprint wires this input.
-  scale_cluster = merge(var.inputs.kubernetes_details, var.inputs.kubernetes_details.attributes)
+  # "attributes" output, depending on how the blueprint wires this input. Its kubernetes
+  # interface carries them too, so it is the fallback. "" when no source has a value.
+  scale_k8s_interface = try(var.inputs.kubernetes_details.interfaces.kubernetes, {})
+  # Each field of the cluster mapped to its key in the kubernetes interface.
+  scale_cluster_fields = {
+    cluster_endpoint       = "host"
+    cluster_ca_certificate = "cluster_ca_certificate"
+    client_certificate     = "client_certificate"
+    client_key             = "client_key"
+  }
+  scale_cluster = { for field, interface_key in local.scale_cluster_fields : field => try(coalesce(
+    try(var.inputs.kubernetes_details.attributes[field], null),
+    var.inputs.kubernetes_details[field],
+    try(local.scale_k8s_interface[interface_key], null),
+  ), "") }
 
-  # The provider rejects null values; the step reports what is missing instead.
-  scale_credentials = { for k, v in {
+  # Missing values are "", which the step reports; the provider rejects nulls.
+  scale_credentials = {
     K8S_CA          = local.scale_cluster.cluster_ca_certificate
     K8S_CLIENT_CERT = local.scale_cluster.client_certificate
     K8S_CLIENT_KEY  = local.scale_cluster.client_key
-  } : k => v == null ? "" : v }
+  }
 
   scale_kubeconfig_step = {
     name  = "kubeconfig"
     image = "bitnamilegacy/kubectl:1.33.4"
     env = {
       KUBECONFIG = local.scale_kubeconfig
-      K8S_HOST   = local.scale_cluster.cluster_endpoint == null ? "" : local.scale_cluster.cluster_endpoint
+      K8S_HOST   = local.scale_cluster.cluster_endpoint
     }
     script = <<-EOT
       #!/bin/bash
