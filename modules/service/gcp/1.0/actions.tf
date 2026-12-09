@@ -298,8 +298,8 @@ resource "facets_scale_actions" "statefulset" {
 
 # Cluster access for the scale actions. The step gets an access token from the cloud
 # account's credential (a key or a workload identity federation config) or, for an account
-# linked by impersonation, from the pod's own identity impersonating the account's service
-# account, as the release pod does. It then writes a short-lived token kubeconfig. Values the
+# linked by impersonation, by impersonating the account's service account with the pod's
+# own GKE metadata-server identity. It then writes a short-lived token kubeconfig. Values the
 # module marks secret travel in credentials, so they reach the pod from a Secret, never the
 # Task spec.
 locals {
@@ -330,9 +330,9 @@ locals {
       : "$${K8S_HOST:?missing cluster endpoint}" "$${K8S_CA:?missing cluster CA certificate}"
       if [ -n "$GOOGLE_CREDENTIALS" ]; then
         CRED_FILE=$(mktemp)
+        trap 'rm -f "$CRED_FILE"' EXIT
         printf '%s' "$GOOGLE_CREDENTIALS" > "$CRED_FILE"
         gcloud auth login --cred-file="$CRED_FILE" --quiet
-        rm -f "$CRED_FILE"
         TOKEN=$(gcloud auth print-access-token)
       elif [ -n "$IMPERSONATE_SERVICE_ACCOUNT" ]; then
         TOKEN=$(gcloud auth print-access-token --impersonate-service-account="$IMPERSONATE_SERVICE_ACCOUNT")
