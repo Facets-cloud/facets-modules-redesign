@@ -276,6 +276,24 @@ resource "kubernetes_job_v1" "ecr-token-refresher-initial" {
             }
           }
           env {
+            name = "AWS_ROLE_ARN"
+            value_from {
+              secret_key_ref {
+                key  = "aws_role_arn"
+                name = kubernetes_secret_v1.ecr-token-refresher-configs[each.key].metadata[0].name
+              }
+            }
+          }
+          env {
+            name = "AWS_EXTERNAL_ID"
+            value_from {
+              secret_key_ref {
+                key  = "aws_external_id"
+                name = kubernetes_secret_v1.ecr-token-refresher-configs[each.key].metadata[0].name
+              }
+            }
+          }
+          env {
             name = "AWS_REGION"
             value_from {
               secret_key_ref {
