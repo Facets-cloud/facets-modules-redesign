@@ -188,6 +188,7 @@ variable "inputs" {
           command     = optional(string)
         }))
       }))
+      interfaces = optional(any, {})
     })
 
     # Required: Kubernetes node pool details (Karpenter)
