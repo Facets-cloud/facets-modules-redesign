@@ -73,6 +73,7 @@ inputs:
 outputs:
   default:
     type: '@facets/eck-operator'
+    description: "Install details of the ECK operator: namespace, release_name, chart_version, operator_name, status and revision. Wire it to Elastic resource modules so they are created after the operator and its CRDs."
     title: ECK Operator
 iac:
   validated_files:

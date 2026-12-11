@@ -233,7 +233,9 @@ spec:
 outputs:
   attributes:
     type: '@facets/cloudrun_job_attributes'
+    description: job_name, location, project_id and execution_uri; POST to execution_uri (with run.jobs.run) to start an execution.
     title: Cloud Run Job Attributes
   default:
     type: '@facets/cloudrun_job'
+    description: The same job attributes (job_name, location, project_id, execution_uri) under the @facets/cloudrun_job type, for consumers that trigger the job.
     title: Cloud Run Job

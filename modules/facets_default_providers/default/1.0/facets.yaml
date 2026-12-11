@@ -28,6 +28,7 @@ spec:
 outputs:
   default:
     type: "@facets/facets_default_providers"
+    description: No attributes. Wire it to inputs.default_providers so a legacy module gets the aws3tooling provider (hashicorp/aws 3.74.0) configured from the release pod's environment.
     providers:
       aws3tooling:
         source: hashicorp/aws3tooling

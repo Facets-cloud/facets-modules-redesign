@@ -49,6 +49,7 @@ spec:
 outputs:
   default:
     type: '@facets/config_map'
+    description: The ConfigMap name (reference it with envFrom or a volume) and a hash of its data, to roll pods when the data changes.
     title: ConfigMap Details
 sample:
   $schema: https://facets-cloud.github.io/facets-schemas/schemas/config_map/config_map.schema.json
