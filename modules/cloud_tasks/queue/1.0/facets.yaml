@@ -33,6 +33,7 @@ inputs:
 outputs:
   default:
     type: "@facets/cloud_tasks"
+    description: "The queue: api_endpoint and the tasks_api interface (POST tasks here with only a body), queue_name, queue_path, queue_region, project_id, target_url, target_path and invoker_sa_email. Callers need roles/cloudtasks.enqueuer on the queue."
     title: Cloud Tasks Queue
 
 sample:

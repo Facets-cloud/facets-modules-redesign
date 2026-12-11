@@ -31,6 +31,7 @@ outputs:
   default:
     title: Gateway API CRD Details
     type: "@facets/gateway_api_crd"
+    description: The installed Gateway API version, channel, install_url, and the installer job_name and namespace. Wire it so Gateway controllers or cert-manager Gateway support install after the CRDs.
 spec:
   title: Gateway API CRD Configuration
   type: object

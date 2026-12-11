@@ -34,6 +34,7 @@ outputs:
   attributes:
     title: Cloud Run Attributes
     type: '@facets/cloudrun_attributes'
+    description: service_name, location, url and max_instances of the service; cloud_tasks/queue reads max_instances to cap dispatch concurrency.
   default:
     mock:
       attributes:
@@ -49,6 +50,7 @@ outputs:
           location: mock-string-value
     title: Cloud Run Service
     type: '@facets/cloudrun'
+    description: The service's https url and name; the http interface carries url, protocol, service_name and location. Wire it to cloud_tasks/queue or to clients.
 sample:
   disabled: false
   flavor: cpu
