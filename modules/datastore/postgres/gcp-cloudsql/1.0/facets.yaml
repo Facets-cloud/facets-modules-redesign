@@ -243,6 +243,7 @@ inputs:
 outputs:
   default:
     type: '@facets/postgres'
+    description: "Connection details for the Cloud SQL instance: writer (primary IP) and reader (first replica, else the primary) interfaces with host, port 5432, username, password and connection string, plus the database name. Wire it to a service's postgres input."
     title: PostgreSQL CloudSQL
 iac:
   validated_files:

@@ -219,6 +219,7 @@ inputs:
 outputs:
   default:
     type: '@facets/postgres'
+    description: "Connection details for the PostgreSQL Flexible Server: writer (primary) and reader (first replica, else the primary) interfaces with private FQDN, port 5432, admin username, password and connection string. Wire it to a service's postgres input."
     title: PostgreSQL Azure Flexible Server
 imports:
 - name: flexible_server_id
