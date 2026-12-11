@@ -231,6 +231,7 @@ spec:
 outputs:
   default:
     type: '@facets/mysql'
+    description: "Connection details for the MySQL cluster: writer (primary service) and reader (read-only service, or the writer when standalone) interfaces with host, port 3306, root username, password and connection string. Wire it to a service's mysql input."
     title: MySQL Cluster Credentials
 iac:
   validated_files:

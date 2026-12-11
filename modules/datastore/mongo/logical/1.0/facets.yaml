@@ -46,6 +46,7 @@ inputs: {}
 outputs:
   default:
     type: '@facets/mongo'
+    description: "The source mongo resource's writer, reader and cluster interfaces, passed through; when database_name is set, the connection strings and name target that database. Wire it to a service's mongo input."
     title: MongoDB Reference
 iac:
   validated_files:

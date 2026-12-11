@@ -45,6 +45,7 @@ spec:
 outputs:
   default:
     type: '@facets/mysql'
+    description: "The source mysql resource's writer and reader interfaces, passed through; when database_name is set, the connection strings and database target that logical database. Wire it to a service's mysql input."
     title: MySQL Logical Database
 iac:
   validated_files:

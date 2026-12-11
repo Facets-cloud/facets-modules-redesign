@@ -178,6 +178,7 @@ inputs:
 outputs:
   default:
     type: '@facets/mongo'
+    description: "Connection details for the Cosmos DB MongoDB account: writer, reader and cluster interfaces with host, port 10255, username, primary key as password and the primary connection string. Wire it to a service's mongo input."
     title: MongoDB Cosmos DB Cluster
 imports:
 - name: account_name
