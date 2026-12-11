@@ -20,6 +20,7 @@ inputs:
 outputs:
   default:
     type: '@facets/sns'
+    description: "Topic name and ARN, region and FIFO flag, the DLQ name, URL and ARN when enabled, and the producer and consumer IAM policy ARNs. Wire it to publishing or subscribing services and attach the matching policy to their IRSA role."
     title: SNS Topic Details
 spec:
   description: Configure SNS topic with encryption, dead letter queue for failed deliveries, and access policies
