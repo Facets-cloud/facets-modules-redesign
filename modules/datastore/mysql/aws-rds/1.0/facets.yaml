@@ -227,6 +227,7 @@ inputs:
 outputs:
   default:
     type: '@facets/mysql'
+    description: "Connection details for the RDS instance: writer (primary) and reader (first read replica, else the primary) interfaces with host, port 3306, master username, password and connection string. Wire it to a service's mysql input."
     title: MySQL RDS Instance
 iac:
   validated_files:
