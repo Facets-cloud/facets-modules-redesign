@@ -95,6 +95,7 @@ spec:
 outputs:
   default:
     type: '@facets/azure-network-details'
+    description: "Resource group, VNet id, name and CIDR, region and zones, the public, private and database subnet IDs, NAT gateways, and the PostgreSQL and MySQL private DNS zones. Wire it to AKS, Flexible Server, Redis and other modules placed in this VNet."
     title: Azure Network Details with Database Networking
 sample:
   kind: network
