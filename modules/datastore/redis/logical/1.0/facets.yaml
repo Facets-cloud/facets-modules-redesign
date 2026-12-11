@@ -47,6 +47,7 @@ inputs: {}
 outputs:
   default:
     type: '@facets/redis'
+    description: "The source redis resource's cluster interface, passed through, with db_index reflected into the connection string. Wire it to a service's redis input."
     title: Redis Reference (Passthrough)
 iac:
   validated_files:
