@@ -26,6 +26,7 @@ inputs:
 outputs:
   default:
     type: "@facets/secret_manager"
+    description: "Project ID and maps of each entry to its GCP secret_id and full secret resource name. Wire it to workloads or modules that read these secrets."
     title: GCP Secret Manager Secrets
 
 spec:

@@ -69,6 +69,7 @@ spec:
 outputs:
   default:
     type: '@facets/pvc'
+    description: "The created PersistentVolumeClaim's name (pvc_name). Mount it in a service's volumes by that name."
     title: Persistent Volume Claim Details
 sample:
   kind: pvc
