@@ -39,6 +39,7 @@ outputs:
   default:
     title: AWS ALB Controller Details
     type: '@facets/aws-alb-controller'
+    description: "Install details of the AWS Load Balancer Controller: controller_namespace, controller_service_account, controller_version, controller_role_arn and helm_release_id. Informational; wire it to make an ingress or service depend on the controller."
 sample:
   disabled: false
   flavor: standard
