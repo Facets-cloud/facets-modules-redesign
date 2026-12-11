@@ -216,4 +216,5 @@ spec:
 outputs:
   default:
     type: '@facets/gcp_alert_policies'
+    description: "The created Cloud Monitoring alert policies: project_id, and policy_ids and policy_names keyed by the spec.policies key."
     title: GCP Alert Policies

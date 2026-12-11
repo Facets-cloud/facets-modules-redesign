@@ -111,6 +111,7 @@ spec:
 outputs:
   default:
     type: '@facets/aws_secret_manager'
+    description: The secret's secret_name, secret_id and secret_arn (grant secretsmanager:GetSecretValue on it), the current secret_version_arn and secret_version_id, and the rotation settings.
     title: AWS Secrets Manager Details
 sample:
   kind: aws_secret_manager
