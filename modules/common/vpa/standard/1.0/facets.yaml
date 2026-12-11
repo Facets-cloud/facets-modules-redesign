@@ -193,6 +193,7 @@ spec:
 outputs:
   default:
     type: '@facets/vpa'
+    description: "The VPA Helm release, namespace and version, and which components (recommender, updater, admission controller) are enabled. Informational; wire it where a module needs VPA installed first."
     title: VPA Details
 sample:
   kind: vpa
