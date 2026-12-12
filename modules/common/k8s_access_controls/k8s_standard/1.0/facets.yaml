@@ -30,6 +30,7 @@ inputs:
 outputs:
   default:
     type: '@facets/k8s_access_controls'
+    description: No attributes. Wire it only to order a module after the roles exist; bind roles by their spec key names.
     title: Kubernetes Access Controls
 spec:
   title: Kubernetes Access Controls Configuration

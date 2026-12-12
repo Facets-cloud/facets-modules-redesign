@@ -150,6 +150,7 @@ inputs:
 outputs:
   default:
     type: '@facets/kafka'
+    description: "cluster_name, kafka_version and namespace (used by kafka_topic/strimzi), and the cluster interface: bootstrap endpoint on 9092, per-broker endpoints, the SCRAM admin username and password, and a kafka:// connection_string."
     title: Kafka Cluster
 
 iac:

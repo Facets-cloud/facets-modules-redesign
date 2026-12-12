@@ -98,6 +98,7 @@ spec:
 outputs:
   default:
     type: '@facets/k8s_resource'
+    description: resource_name and resource_namespace of the main manifest's object.
     title: K8s Resource Details
 sample:
   $schema: https://facets-cloud.github.io/facets-schemas/schemas/k8s_resource/k8s_resource.schema.json
