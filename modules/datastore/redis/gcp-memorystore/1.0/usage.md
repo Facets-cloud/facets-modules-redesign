@@ -15,7 +15,8 @@
 - After creation the instance ignores changes to tier, memory size, version, TLS mode, auth and replicas; editing those spec fields does nothing. TLS and tier changes would otherwise need a new instance.
 - `spec.restore_config` is not applied; the module never restores from a source instance.
 - With TLS on, clients must trust the CA from `attributes.server_ca_certs`.
-- The instance has `prevent_destroy`.
+- The instance has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the instance and its data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Export the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 
 ## Changelog
 ### 1.0 · 2026-12-11 — Changelog starts here

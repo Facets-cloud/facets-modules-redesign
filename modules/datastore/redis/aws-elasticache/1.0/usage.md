@@ -15,7 +15,9 @@
 - Clients must connect with TLS and the auth token; there is no non-TLS port.
 - Changes are applied in the next maintenance window (Sunday 05:00–07:00 UTC), not immediately.
 - After creation, `spec.restore_config.snapshot_name` and auth settings are ignored; changing them does nothing.
-- The replication group has `prevent_destroy`. The security group allows 6379 only from the VPC CIDR.
+- The replication group has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the replication group and its data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. No final snapshot is taken and the automatic snapshots go with it. Take a manual snapshot and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
+- The security group allows 6379 only from the VPC CIDR.
 - The auth token is generated and kept in Terraform state; on import the token from `spec.imports.auth_token` is used.
 
 ## Changelog

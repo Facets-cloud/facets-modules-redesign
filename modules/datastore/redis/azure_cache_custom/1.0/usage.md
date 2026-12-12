@@ -12,7 +12,8 @@
 ## Constraints & gotchas
 - After creation the cache ignores changes to SKU, family, capacity, version, shard count, Redis configuration, subnet and TLS settings; editing those spec fields does nothing.
 - There is no restore at creation. Importing data from an RDB file is a manual step in the Azure portal (Import Data) and only works on Premium.
-- Cache and backup storage account have `prevent_destroy`. The storage account name has a timestamp suffix and must fit 24 characters, checked by a precondition.
+- Cache and backup storage account have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the cache, the backup storage account and its backups: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Export the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete. The storage account name has a timestamp suffix and must fit 24 characters, checked by a precondition.
 - When importing, no backup storage is created and backups are not configured.
 - The non-TLS port is disabled; clients connect on 6380 with the primary access key.
 
