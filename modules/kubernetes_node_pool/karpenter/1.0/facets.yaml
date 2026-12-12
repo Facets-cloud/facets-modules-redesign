@@ -43,9 +43,11 @@ outputs:
     attributes:
         title: AWS Karpenter NodePool
         type: '@facets/aws_karpenter_nodepool'
+        description: Names of the Karpenter NodePool and EC2NodeClass, and the pool's labels and taints.
     default:
         title: Kubernetes Nodepool
         type: '@facets/kubernetes_nodepool'
+        description: "Scheduling details of the pool: node selector labels and taints. Wire it to kubernetes_node_pool_details inputs so workloads land on this pool."
 sample:
     disabled: false
     flavor: karpenter
