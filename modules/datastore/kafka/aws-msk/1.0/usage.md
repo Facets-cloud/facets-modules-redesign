@@ -12,7 +12,8 @@
 ## Constraints & gotchas
 - After creation, changes to `spec.version_config`, `spec.sizing` and the broker configuration are ignored (`ignore_changes` on the cluster, for every cluster, not only imported ones). Upgrades and scaling must be done in AWS directly.
 - `spec.sizing.number_of_broker_nodes` is the total broker count passed to MSK, not per AZ as its description says; it must be a multiple of `spec.sizing.client_subnets_count`.
-- The cluster has `prevent_destroy`; removing the resource fails the apply.
+- The cluster has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the cluster and every topic and message in it: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Move producers and consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 - Clients connect with TLS but no client authentication (no IAM or SASL); the output's `username` and `password` are empty. Anything in the VPC CIDR that can reach ports 9092-9098 can use the cluster.
 - Brokers go into the first `spec.sizing.client_subnets_count` private subnets of `inputs.vpc_details`.
 - Broker settings are fixed in the module: `auto.create.topics.enable=false`, replication factor 3, `min.insync.replicas=2`. Create topics explicitly.
