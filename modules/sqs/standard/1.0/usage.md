@@ -12,7 +12,8 @@
 - `spec.import_existing` with `spec.imports`: adopt an existing queue (and DLQ) through the CP import flow.
 
 ## Constraints & gotchas
-- The queue has `prevent_destroy`.
+- The queue has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the queue and every message in it: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Drain it and move producers and consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 - `spec.queue_config.fifo_queue` cannot be changed on an existing queue; switching it means a new queue. The DLQ is FIFO when the main queue is.
 - The queue name is generated from the environment and resource name; FIFO queues get the required `.fifo` suffix.
 - With a customer-managed `spec.encryption_config.kms_key_id`, the generated IAM policies include `kms:Decrypt` and `kms:GenerateDataKey`.

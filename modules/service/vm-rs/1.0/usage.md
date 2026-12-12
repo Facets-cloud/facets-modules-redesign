@@ -14,7 +14,8 @@
 - `spec.shielded_enabled`: false for boot images that do not support Shielded VM.
 
 ## Constraints & gotchas
-- Data disks (zonal and regional) have `prevent_destroy`; removing a volume or replica that owns one fails the apply.
+- Data disks (zonal and regional) have `prevent_destroy`; while the resource stays enabled, removing a volume or replica that owns one fails the apply.
+- Disabling or deleting the resource destroys the VMs and every data disk: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Snapshot the disks you need first. Order: disable the consumers and the resource → release → verify → delete.
 - Metadata is applied only at create and ignored afterwards, so `spec.metadata_json` changes do not reach existing VMs. Boot image, boot disk size, CPU features and other provider-computed settings are also ignored after create.
 - Removing a replica from the middle of `spec.replicas_json` shifts the ordinals of later replicas, which renames and recreates them.
 - A replica in another region than the network's home region uses that region's `default` subnet.

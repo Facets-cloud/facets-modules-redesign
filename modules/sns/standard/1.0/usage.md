@@ -11,7 +11,8 @@
 - `spec.import_existing` with `spec.imports`: adopt an existing topic (and DLQ) through the CP import flow.
 
 ## Constraints & gotchas
-- The topic has `prevent_destroy`.
+- The topic has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the topic and its subscriptions: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Move publishers and subscribers off first. Order: disable the consumers and the resource → release → verify → delete.
 - `spec.topic_config.fifo_topic` cannot be changed on an existing topic; switching it means a new topic.
 - The topic name is generated from the environment and resource name; FIFO topics get the required `.fifo` suffix.
 
