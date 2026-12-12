@@ -13,7 +13,8 @@
 ## Constraints & gotchas
 - `6.0.0` is accepted by the schema but the module deploys `5.0.0` for it.
 - After creation the cluster ignores changes to engine version, port, credentials, subnet group, security groups and backup settings, and instances ignore `instance_class` changes; editing those spec fields does nothing. Only `spec.sizing.instance_count` changes take effect.
-- Cluster and instances have `prevent_destroy`, so removing the resource or anything that would replace them fails the apply. A final snapshot is taken on deletion.
+- Cluster and instances have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the cluster and instances: the resource leaves the configuration, so `prevent_destroy` does not stop the release. A final snapshot is taken. Move consumers off first and check the final snapshot exists afterwards. Order: disable the consumers and the resource → release → verify → delete.
 - The created security group allows the port only from the VPC CIDR; there is no public access.
 - On import, the password in the outputs is a newly generated one, not `spec.imports.master_password`, and it is never applied to the cluster. Wire consumers to the real credentials separately or rotate.
 - The connection string uses `tls=true&replicaSet=rs0&retryWrites=false`; clients need the AWS DocumentDB CA bundle.

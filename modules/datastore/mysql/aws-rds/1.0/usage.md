@@ -13,7 +13,8 @@
 
 ## Constraints & gotchas
 - After creation the instance ignores changes to engine version, storage type, encryption, credentials, database name, subnet group and security groups; edits to those fields do nothing. Instance class, storage size and replica count apply.
-- All resources have `prevent_destroy`. Deletion protection is off and no final snapshot is taken, so take a snapshot yourself before removing `prevent_destroy`.
+- All resources have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the instance, its replicas and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Deletion protection is off and no final snapshot is taken. Take a manual snapshot and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 - If a security group with the module's name already exists in the VPC, it is reused instead of created.
 - On import, new replicas get an `-imp-replica-N` suffix so they do not clash with existing unmanaged replicas.
 - Performance Insights is off on `db.t3.micro` and `db.t3.small`. The security group allows 3306 only from the VPC CIDR. The password is generated and kept in Terraform state (no Secrets Manager).

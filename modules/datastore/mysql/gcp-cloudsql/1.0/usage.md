@@ -15,7 +15,8 @@
 - The network input's VPC must already have a private services connection; the module does not create one and has no public IP.
 - After creation the instance ignores changes to version, tier, disk, flags, availability, backup, IP and maintenance settings; edits to `spec.sizing.tier` and `spec.version_config.version` do nothing.
 - The root password is generated once and never regenerated.
-- Instances, database and user have `prevent_destroy`. Replicas must be deleted before the primary can be.
+- Instances, database and user have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply. Replicas must be deleted before the primary can be.
+- Disabling or deleting the resource destroys the instances and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Deletion protection is off. Export or back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 
 ## Changelog
 ### 1.1 · 2026-12-11 — Changelog starts here

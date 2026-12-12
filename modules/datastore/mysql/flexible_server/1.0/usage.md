@@ -14,7 +14,8 @@
 ## Constraints & gotchas
 - The network input must come from a network module with `database_config.enable_mysql_flexible_subnet = true`; the plan fails without its MySQL subnet and DNS zone.
 - After creation the server ignores changes to version, SKU, storage, credentials, backup, HA and network settings, and the database ignores charset and collation; editing those fields does nothing.
-- Server, database and replicas have `prevent_destroy`.
+- Server, database and replicas have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the server, replicas and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 - A restore inherits credentials and databases from the source; the spec's database is not created.
 - Server names are capped at 63 characters and replica names are shortened to fit `-r<n>`.
 

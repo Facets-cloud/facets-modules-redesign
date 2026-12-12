@@ -16,7 +16,8 @@
 - `spec.sizing.throughput_mode: serverless` only skips the database's autoscale throughput; the account is not created with the serverless capability.
 - `spec.sizing.enable_multi_region` always adds East US as the secondary region.
 - Public network access is enabled and there is no private endpoint; access is by keys only.
-- Account and database have `prevent_destroy`. A restore creates a new account in the source's region; it is not in place.
+- Account and database have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the account and database with their data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete. A restore creates a new account in the source's region; it is not in place.
 - Account names are generated within Azure's 44-character limit with a random suffix (none when importing).
 
 ## Changelog
