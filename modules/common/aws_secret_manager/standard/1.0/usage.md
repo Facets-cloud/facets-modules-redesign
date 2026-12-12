@@ -11,7 +11,8 @@
 - `spec.rotation`: `enabled`, `lambda_arn` and `rotation_rules` for automatic rotation.
 
 ## Constraints & gotchas
-- The secret has `prevent_destroy`, so deleting the resource fails the apply.
+- The secret has `prevent_destroy`: while the resource stays enabled, a change that replaces it fails the apply.
+- Disabling or deleting the resource destroys the secret (AWS keeps it for `spec.recovery_window_in_days`, 30 days if unset): the resource leaves the configuration, so `prevent_destroy` does not stop the release. Copy the value and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 - The name is fixed at creation (`ignore_changes = [name]`): changing `spec.override_name` or `spec.override_default_name` later has no effect.
 - The generated name adds a random one-character suffix, so it is not predictable; read `secret_name` or `secret_arn` from the output.
 - Every apply writes `spec.secrets` back as the current value. With rotation on, the next release overwrites the rotated value.

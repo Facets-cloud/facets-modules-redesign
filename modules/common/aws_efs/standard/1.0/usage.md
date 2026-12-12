@@ -11,7 +11,8 @@
 - `spec.kms_key_id`: a customer-managed KMS key ARN; empty uses the AWS-managed EFS key.
 
 ## Constraints & gotchas
-- The file system has `prevent_destroy`: deleting the resource, or any change that replaces the file system, fails the apply. Changing `spec.encrypted`, `spec.kms_key_id`, `spec.performance_mode` or `spec.availability_zone_name` replaces it, so those must be right on the first apply.
+- The file system has `prevent_destroy`: while the resource stays enabled, a change that replaces the file system fails the apply.
+- Disabling or deleting the resource destroys the file system and every file on it: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete. Changing `spec.encrypted`, `spec.kms_key_id`, `spec.performance_mode` or `spec.availability_zone_name` replaces it, so those must be right on the first apply.
 - `spec.availability_zone_name` makes it a One Zone file system, but mount targets are still created in every private subnet; subnets outside that zone fail.
 - NFS (2049/TCP) is allowed only from the VPC CIDR in `inputs.network_details`; clients in peered VPCs or on-premises cannot mount.
 - With `spec.enforce_tls` on, NFS access through anything other than a mount target is also denied.
