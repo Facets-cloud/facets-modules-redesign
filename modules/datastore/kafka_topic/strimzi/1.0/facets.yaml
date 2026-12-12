@@ -68,6 +68,7 @@ inputs:
 outputs:
   default:
     type: '@facets/kafka-topic'
+    description: cluster_name and namespace of the Kafka cluster, and a topics interface with each topic's topic_name, partitions and replication_factor.
     title: Kafka Topics
 
 iac:

@@ -49,6 +49,7 @@ spec:
 outputs:
   default:
     type: '@facets/kubernetes_secret'
+    description: The secret name (reference it with envFrom or a volume) and a hash of its data, to roll pods when the data changes.
     title: Kubernetes Secret Details
 sample:
   $schema: https://facets-cloud.github.io/facets-schemas/schemas/kubernetes_secret/kubernetes_secret.schema.json
