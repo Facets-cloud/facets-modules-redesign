@@ -16,7 +16,8 @@
 - The network input's VPC must already have a private services connection; the module does not create one.
 - When a public IP is enabled, the interfaces use it instead of the private IP.
 - After creation the instance ignores changes to disk size, database flags, labels and SSL mode; `spec.network_config.require_ssl` applies only at creation.
-- Instance, database and user have `prevent_destroy`. Replicas must be deleted before the primary can be.
+- Instance, database and user have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply. Replicas must be deleted before the primary can be.
+- Disabling or deleting the resource destroys the instance and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Deletion protection is off. Export or back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete.
 
 ## Changelog
 ### 1.0 · 2026-12-11 — Changelog starts here

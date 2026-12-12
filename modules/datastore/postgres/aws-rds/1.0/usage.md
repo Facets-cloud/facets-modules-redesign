@@ -14,7 +14,8 @@
 ## Constraints & gotchas
 - After creation the instance ignores changes to credentials, snapshot identifier, subnet group and security groups.
 - Only the primary is imported; existing replicas stay unmanaged, and new replicas get an `-imp-replica-N` suffix so they do not clash with them.
-- All resources have `prevent_destroy`, and no final snapshot is taken. Replicas must be removed (`spec.sizing.read_replica_count: 0`) before the primary can be deleted, or AWS returns `InvalidDBInstanceState`.
+- All resources have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply. No final snapshot is taken.
+- Disabling or deleting the resource destroys the instance, its replicas and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. If `spec.security_config.deletion_protection` is on, AWS refuses the delete and the release fails partway. Replicas must be removed (`spec.sizing.read_replica_count: 0`) before the primary can be deleted, or AWS returns `InvalidDBInstanceState`. Take a manual snapshot, move consumers off, and turn deletion protection off in its own release first. Order: disable the consumers and the resource → release → verify → delete.
 - Performance Insights is on and enhanced monitoring off. The security group allows 5432 only from the VPC CIDR. The password is generated and kept in Terraform state (no Secrets Manager).
 
 ## Changelog

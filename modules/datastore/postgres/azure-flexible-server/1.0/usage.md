@@ -16,7 +16,8 @@
 - After creation the server ignores changes to version, SKU, storage, credentials, backup and network settings; editing those spec fields does nothing.
 - High availability is always off and geo-redundant backup is off, both fixed in `locals.tf`.
 - On restore no database is created; all databases come from the source.
-- Server, database and replicas have `prevent_destroy`. Server names are capped at 63 characters and replica names shortened to fit `-r<n>`.
+- Server, database and replicas have `prevent_destroy`: while the resource stays enabled, a change that replaces them fails the apply.
+- Disabling or deleting the resource destroys the server, replicas and data: the resource leaves the configuration, so `prevent_destroy` does not stop the release. Back up the data and move consumers off first. Order: disable the consumers and the resource → release → verify → delete. Server names are capped at 63 characters and replica names shortened to fit `-r<n>`.
 
 ## Decisions
 ### High availability is disabled
