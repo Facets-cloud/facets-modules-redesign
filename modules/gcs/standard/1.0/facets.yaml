@@ -32,6 +32,7 @@ outputs:
     type: '@outputs/gcp_iam_role_name'
   default:
     type: '@outputs/google_cloud_storage_bucket'
+    description: "The bucket: bucket_name, bucket_url (gs://...), location, storage class and self link, plus read_only_role, read_write_role and an IAM condition expression scoped to this bucket for least-privilege grants."
 spec:
   description: Creates and manages a Google Cloud Storage bucket with configurable options.
   type: object

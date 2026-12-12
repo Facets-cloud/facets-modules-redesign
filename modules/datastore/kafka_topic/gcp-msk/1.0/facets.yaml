@@ -65,6 +65,7 @@ inputs:
 outputs:
   default:
     type: '@facets/gcp-kafka-topic'
+    description: "The topic: topic_id, full topic_name, partition_count, replication_factor, cluster_id, location and configs."
     title: Kafka Topic Details
 iac:
   validated_files:
