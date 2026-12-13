@@ -54,6 +54,7 @@ spec:
 outputs:
   default:
     type: '@facets/gcp_cloud_account'
+    description: Project-scoped GCP login. Wire it to a module's cloud_account input to get google/google-beta providers for the linked project; also exposes project_id and region.
     providers:
       google:
         source: hashicorp/google

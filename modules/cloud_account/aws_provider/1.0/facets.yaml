@@ -53,6 +53,7 @@ spec:
 outputs:
   default:
     type: '@facets/aws_cloud_account'
+    description: AWS login for the environment. Wire it to a module's cloud_account input to get an aws provider (6.9.0) that assumes the linked role in aws_region; also exposes aws_account_id.
     providers:
       aws:
         source: hashicorp/aws

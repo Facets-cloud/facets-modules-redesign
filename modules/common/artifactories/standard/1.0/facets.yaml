@@ -28,6 +28,7 @@ outputs:
     default:
         title: Artifactories Details
         type: '@facets/artifactories'
+        description: "Image pull secret names in the environment namespace: registry_secrets_list ([{name}]) for imagePullSecrets, and registry_secret_objects keyed by secret name."
 sample:
     disabled: true
     flavor: standard

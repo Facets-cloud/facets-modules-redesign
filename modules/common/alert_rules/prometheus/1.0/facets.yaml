@@ -30,6 +30,7 @@ inputs:
 outputs:
   default:
     type: '@facets/alert-rules'
+    description: "Where the rules landed: prometheus_rule_name, namespace, the comma-separated alert_group_names and the prometheus_release label used for discovery. Informational."
     title: Alert Rules Configuration
 spec:
   title: Alert Rules Configuration

@@ -28,6 +28,7 @@ inputs:
 outputs:
   default:
     type: '@facets/aws_efs'
+    description: The EFS file_system_id (use it in a storage_class/aws_efs or an ECS/Lambda mount) and the NFS security_group_id of its mount targets.
     title: AWS EFS Attributes
 spec:
   title: AWS EFS Configuration

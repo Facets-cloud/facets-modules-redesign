@@ -51,6 +51,7 @@ spec:
 outputs:
   default:
     type: '@facets/iam_policy'
+    description: The policy's arn (attach it to a role via aws_iam_role spec.policies), name, and the rendered policy JSON.
     title: IAM Policy Details
 sample:
   kind: aws_iam_policy
