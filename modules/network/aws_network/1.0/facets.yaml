@@ -155,6 +155,7 @@ inputs:
 outputs:
   default:
     type: '@facets/aws-vpc-details'
+    description: "VPC id and CIDR, the AZs, the public, private and database subnet IDs, the DB subnet group and NAT gateway IDs. Wire it to EKS, node pool, datastore and load balancer modules that place resources in this VPC."
 sample:
   kind: network
   flavor: aws_network

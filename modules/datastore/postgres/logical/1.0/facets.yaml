@@ -46,6 +46,7 @@ spec:
 outputs:
   default:
     type: '@facets/postgres'
+    description: "The source postgres resource's writer and reader interfaces and attributes, passed through; when database_name is set, the connection strings target that logical database. Wire it to a service's postgres input."
     title: PostgreSQL Logical
 iac:
   validated_files:

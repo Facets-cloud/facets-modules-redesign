@@ -25,6 +25,7 @@ intent: network
 outputs:
   default:
     type: '@facets/gcp-network-details'
+    description: "VPC id, name and self_link, region, project and zones, the private, public, database and internal-LB subnets, the GKE pod and service secondary range names, the private services connection, and the optional VPC connector. Wire it to GKE, Cloud SQL, Memorystore and load balancer modules in this VPC."
 sample:
   flavor: gcp_network
   kind: network

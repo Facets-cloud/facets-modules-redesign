@@ -128,7 +128,9 @@ spec:
 outputs:
   default:
     type: '@facets/gcp_notification_channels'
+    description: "Project ID and maps of channel key to notification channel ID and name. Use the IDs in Cloud Monitoring alert policies."
     title: GCP Notification Channels
   attributes:
     type: '@facets/gcp_notification_channel_attributes'
+    description: "Same project ID and channel ID and name maps, for modules that take the attributes output type."
     title: Notification Channel Attributes
