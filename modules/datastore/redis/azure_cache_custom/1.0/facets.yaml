@@ -162,6 +162,7 @@ inputs:
 outputs:
   default:
     type: '@facets/redis'
+    description: "Connection details for the Azure cache: the cluster interface with hostname, TLS port 6380, primary access key as auth token and a connection string (redis:// scheme; clients must still enable TLS). Wire it to a service's redis input."
     title: Custom Azure Cache for Redis
 imports:
 - name: cache_resource_id

@@ -15,6 +15,7 @@ controlPlaneUISettings:
 outputs:
   default:
     type: "@facets/k8s_resource"
+    description: "Name and namespace of the installed migration runner (CronJobs and state ConfigMap). Informational; nothing needs to wire to it."
 inputs:
   kubernetes_details:
     type: "@facets/kubernetes-details"

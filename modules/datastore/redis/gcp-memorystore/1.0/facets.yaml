@@ -147,6 +147,7 @@ inputs:
 outputs:
   default:
     type: '@facets/redis'
+    description: "Connection details for the Memorystore instance: the cluster interface with private host, port (6378 with TLS), AUTH string as password and connection string, plus server_ca_certs for TLS clients. Wire it to a service's redis input."
     title: Redis GCP Memorystore
 imports:
 - name: instance_id

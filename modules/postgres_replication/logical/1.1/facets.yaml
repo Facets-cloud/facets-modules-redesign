@@ -29,6 +29,7 @@ inputs:
 outputs:
     default:
         type: '@facets/k8s_resource'
+        description: "Name and namespace of the installed replication runner (Jobs, CronJobs, Secrets and state ConfigMap). Informational; nothing needs to wire to it."
 spec:
     properties:
         databases:

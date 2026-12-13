@@ -25,9 +25,11 @@ outputs:
   default:
     title: Pub/Sub Topic Details
     type: '@facets/pubsub'
+    description: "Topic name and id, project, and the subscription name and id (null when no subscription is created), plus the publisher and subscriber role names to grant. Wire it to services that publish or consume."
   topic_name:
     title: Pub/Sub Topic Name
     type: '@facets/pubsub_name'
+    description: "The topic's full resource name (projects/<project>/topics/<topic>). Use it where a field takes a Pub/Sub topic, such as secret_manager rotation topics."
 sample:
   disabled: true
   flavor: gcp
