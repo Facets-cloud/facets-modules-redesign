@@ -38,6 +38,7 @@ outputs:
     default:
         title: Karpenter Details
         type: '@facets/karpenter-details'
+        description: karpenter_namespace, karpenter_service_account, karpenter_version, controller_role_arn, node_role_arn, node_instance_profile_name (use it in EC2NodeClasses), interruption_queue_name and helm_release_id.
 sample:
     disabled: false
     flavor: default

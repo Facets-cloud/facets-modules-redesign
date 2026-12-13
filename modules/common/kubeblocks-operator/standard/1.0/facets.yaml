@@ -114,6 +114,7 @@ spec:
 outputs:
   default:
     type: '@facets/kubeblocks-operator'
+    description: namespace (kb-system), version, chart_version, release_name and release_id of the operator. Wire it to kubeblocks datastore modules so they install after the operator and addons.
     title: KubeBlocks Operator
 iac:
   validated_files:

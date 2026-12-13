@@ -94,6 +94,7 @@ outputs:
     description: Additional GKE cluster attributes without provider configuration
   attributes:
     type: '@facets/kubernetes-details'
+    description: Cluster connection details (endpoint, CA certificate, auth for the kubernetes, helm and kubernetes-alpha providers) plus cluster identifiers. Wire it to the kubernetes_details input of in-cluster modules.
     title: Kubernetes Cluster Output
     providers:
       kubernetes:
