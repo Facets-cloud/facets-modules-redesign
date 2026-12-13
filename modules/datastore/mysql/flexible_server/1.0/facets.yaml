@@ -241,6 +241,7 @@ inputs:
 outputs:
   default:
     type: '@facets/mysql'
+    description: "Connection details for the Flexible Server: writer (primary) and reader (first replica, else the primary) interfaces with private FQDN, port 3306, admin username, password and connection string. Wire it to a service's mysql input."
     title: MySQL Flexible Server
 imports:
 - name: server_id

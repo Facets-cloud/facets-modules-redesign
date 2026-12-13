@@ -261,9 +261,11 @@ spec:
 outputs:
   default:
     type: '@facets/mongo'
+    description: "Connection details for the MongoDB cluster: writer (primary service), reader (read-only service, or the primary when standalone) and cluster interfaces with host, port, admin username, password and connection string, plus one interface per external_access entry. Wire it to a service's mongo input."
     title: MongoDB Cluster Credentials
   attributes:
     type: '@facets/mongo_k8s'
+    description: "Extra attributes of the KubeBlocks cluster; external_endpoints (JSON of LoadBalancer host, port and role per external_access entry) when external access is set."
     title: Additional Output Attributes
 iac:
   validated_files:

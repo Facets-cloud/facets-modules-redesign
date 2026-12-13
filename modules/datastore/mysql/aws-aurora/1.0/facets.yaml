@@ -215,6 +215,7 @@ inputs:
 outputs:
   default:
     type: '@facets/mysql'
+    description: "Connection details for the Aurora cluster: writer (cluster endpoint) and reader (reader endpoint) interfaces with host, port 3306, master username, password and connection string. Wire it to a service's mysql input."
     title: MySQL Aurora Cluster
 imports:
 - name: cluster_identifier
