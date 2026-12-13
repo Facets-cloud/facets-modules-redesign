@@ -51,11 +51,19 @@ spec:
       title: Enable IP Forwarding
       description: Enable IP forwarding on pod initialization
       default: true
+    internal_load_balancer:
+      type: boolean
+      title: Internal Load Balancer
+      description: Expose the VPN server on a VPC-internal load balancer (AWS NLB scheme
+        internal, Azure internal LB, GKE internal passthrough LB) instead of an internet-facing one. Changing this
+        replaces the load balancer and its address.
+      default: false
   required:
   - enable_ip_forward
   x-ui-order:
   - namespace
   - enable_ip_forward
+  - internal_load_balancer
 sample:
   kind: wireguard-vpn
   flavor: standard
