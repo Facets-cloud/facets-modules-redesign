@@ -20,6 +20,7 @@ inputs:
 outputs:
   default:
     type: '@facets/storage-class'
+    description: "StorageClass name and provisioner, volume type, default flag, reclaim policy, binding mode and expansion flag. Use the name in PVCs or in modules that take a storage class."
     title: StorageClass Details
 spec:
   type: object

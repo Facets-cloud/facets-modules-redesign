@@ -34,6 +34,7 @@ inputs:
 outputs:
   default:
     type: '@facets/wireguard-vpn-details'
+    description: "The VPN server's name, namespace, MTU, service type and the operator namespace. Informational; use name and namespace to find the server's LoadBalancer service and peer-config secret."
     title: WireGuard VPN Server Details
 spec:
   title: WireGuard VPN Server Configuration

@@ -31,6 +31,7 @@ inputs:
 outputs:
   default:
     type: '@facets/wireguard-details'
+    description: "The wireguard-operator's Helm release, namespace, chart version and status. Wire it to wireguard-vpn resources, which need the operator's CRDs."
     title: Wireguard Operator Details
 spec:
   title: Wireguard Operator Configuration

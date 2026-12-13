@@ -25,6 +25,7 @@ outputs:
     default:
         title: GCP Service Account
         type: '@facets/gcp_service_account'
+        description: "Service account ID, email, name, unique ID and project, plus the sensitive private_key when create_key is on. Use the email where a workload or resource needs this identity."
 sample:
     disabled: false
     flavor: gcp

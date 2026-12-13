@@ -26,6 +26,7 @@ outputs:
   default:
     title: Service
     type: '@facets/service'
+    description: "The VM fleet's service name, replica names, internal IPs and instance self_links, plus best-effort @facets/service fields. Wire it to load_balancer/gcp as the backend service."
 spec:
   type: object
   title: GCP Service (VM ReplicaSet)
