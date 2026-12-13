@@ -112,6 +112,7 @@ spec:
 outputs:
   default:
     type: '@facets/helm'
+    description: release_name, release_namespace, chart_version (read from the cloned Chart.yaml) and helm_release_id of the installed release.
     title: Helm Release
 sample:
   kind: helm

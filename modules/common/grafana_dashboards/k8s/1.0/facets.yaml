@@ -27,6 +27,7 @@ outputs:
     default:
         title: Grafana Dashboards Configuration
         type: '@facets/grafana_dashboards'
+        description: dashboard_count, dashboard_names, configmap_names and the namespace they were created in. Informational.
 sample:
     disabled: true
     flavor: k8s

@@ -109,6 +109,7 @@ spec:
 outputs:
   default:
     type: '@facets/helm'
+    description: release_name and the values the release was installed with.
     title: Helm Details
 sample:
   $schema: https://facets-cloud.github.io/facets-schemas/schemas/helm/helm.schema.json

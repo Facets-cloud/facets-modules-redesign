@@ -144,6 +144,7 @@ inputs:
 outputs:
   default:
     type: '@facets/kafka'
+    description: "The cluster interface: TLS bootstrap brokers as endpoint, connection_string (kafka://...) and per-broker endpoints. username and password are empty: the cluster has no client authentication."
     title: MSK Kafka Cluster
 iac:
   validated_files:
