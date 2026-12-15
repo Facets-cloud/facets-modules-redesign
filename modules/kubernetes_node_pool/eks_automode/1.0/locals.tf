@@ -199,7 +199,7 @@ locals {
                 }
                 ] : local.instance_classification == "Instance Family" ? [
                 {
-                  key      = "karpenter.k8s.aws/instance-family"
+                  key      = "eks.amazonaws.com/instance-family"
                   operator = "In"
                   values   = split(",", local.instance_family)
                 }
