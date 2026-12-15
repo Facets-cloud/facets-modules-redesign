@@ -17,6 +17,29 @@ locals {
   vpc_id                     = var.inputs.network_details.attributes.vpc_id
   aws_region                 = var.inputs.cloud_account.attributes.aws_region
 
+  # Scheduling: an explicit node_selector pins the controller; otherwise prefer
+  # (but do not require) nodes labelled node-role=system, which eks_standard
+  # clusters have and EKS Auto Mode clusters do not.
+  node_selector = var.instance.spec.node_selector == null ? {} : var.instance.spec.node_selector
+  scheduling = {
+    nodeSelector = local.node_selector
+    affinity = length(local.node_selector) > 0 ? null : {
+      nodeAffinity = {
+        preferredDuringSchedulingIgnoredDuringExecution = [{
+          weight = 100
+          preference = {
+            matchExpressions = [{
+              key      = "node-role"
+              operator = "In"
+              values   = ["system"]
+            }]
+          }
+        }]
+      }
+    }
+  }
+
+
   instance_tags = merge(
     var.environment.cloud_tags,
     lookup(var.instance.spec, "tags", {}),
@@ -324,7 +347,7 @@ resource "helm_release" "alb_controller" {
   timeout          = 600
 
   values = [
-    yamlencode({
+    yamlencode(merge({
       clusterName = local.cluster_name
       region      = local.aws_region
       vpcId       = local.vpc_id
@@ -336,9 +359,6 @@ resource "helm_release" "alb_controller" {
         }
       }
       replicaCount = lookup(var.instance.spec, "controller_replicas", 1)
-      nodeSelector = {
-        "node-role" = "system"
-      }
       resources = {
         requests = {
           cpu    = "100m"
@@ -349,7 +369,7 @@ resource "helm_release" "alb_controller" {
           memory = "512Mi"
         }
       }
-    })
+    }, local.scheduling))
   ]
 
   depends_on = [

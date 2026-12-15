@@ -7,6 +7,7 @@ variable "instance" {
       # Controller settings
       controller_version  = string
       controller_replicas = optional(number, 1)
+      node_selector       = optional(map(string), {})
 
       # Tags
       tags = optional(map(string), {})
