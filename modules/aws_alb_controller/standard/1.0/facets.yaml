@@ -62,6 +62,12 @@ spec:
       minimum: 1
       title: Controller Replicas
       type: integer
+    node_selector:
+      default: {}
+      description: Optional node labels the controller must run on. Leave empty to prefer nodes labelled node-role=system without requiring them (works on EKS Auto Mode, where no node carries that label).
+      title: Node Selector
+      type: object
+      x-ui-yaml-editor: true
     tags:
       description: Additional AWS tags to apply to ALB controller resources
       title: Resource Tags
@@ -74,5 +80,6 @@ spec:
   x-ui-order:
     - controller_version
     - controller_replicas
+    - node_selector
     - tags
 version: "1.0"
