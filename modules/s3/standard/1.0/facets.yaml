@@ -41,6 +41,7 @@ spec:
   - bucket_policy_json
   - tags
   - force_destroy
+  - enforce_secure_transport
   properties:
     block_public_acls:
       type: boolean

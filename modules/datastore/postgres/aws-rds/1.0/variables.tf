@@ -15,7 +15,8 @@ variable "instance" {
         read_replica_count = number
       })
       security_config = object({
-        deletion_protection = bool
+        deletion_protection   = bool
+        backup_retention_days = optional(number, 7)
       })
       restore_config = optional(object({
         restore_from_backup           = bool

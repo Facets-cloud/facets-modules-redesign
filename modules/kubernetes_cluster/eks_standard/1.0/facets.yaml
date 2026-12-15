@@ -351,5 +351,6 @@ spec:
         - cloudwatch_agent_policies
         - cluster_addons
         - default_node_pool
+        - node_subnet_ids
         - cluster_tags
 version: "1.1"

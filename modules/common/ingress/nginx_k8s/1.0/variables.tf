@@ -36,6 +36,11 @@ variable "inputs" {
         cluster_issuer_http = optional(string)
       }))
     }))
+    alb_controller_details = optional(object({
+      attributes = optional(object({
+        helm_release_id = optional(string)
+      }), {})
+    }))
   })
   description = "Inputs from other modules"
 }

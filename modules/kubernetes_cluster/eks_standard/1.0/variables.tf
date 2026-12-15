@@ -4,7 +4,7 @@ variable "instance" {
     flavor  = string
     version = string
     spec = object({
-      cluster_version                 = string
+      cluster_version                 = optional(string, "1.36")
       cluster_endpoint_public_access  = optional(bool, true)
       cluster_endpoint_private_access = optional(bool, true)
       customer_managed_kms            = optional(bool, true)

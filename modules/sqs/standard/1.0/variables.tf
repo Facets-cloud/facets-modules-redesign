@@ -4,9 +4,9 @@ variable "instance" {
     kind    = string
     flavor  = string
     version = string
-    metadata = object({
-      name = string
-    })
+    metadata = optional(object({
+      name = optional(string)
+    }), {})
     spec = any
   })
 }
