@@ -46,9 +46,9 @@ resource "aws_secretsmanager_secret_rotation" "secret-rotation" {
   rotation_lambda_arn = local.rotation_lambda_arn
 
   rotation_rules {
-    automatically_after_days = lookup(local.rotation_rules, "automatically_after_days", null)
-    duration                 = lookup(local.rotation_rules, "duration", null)
-    schedule_expression      = lookup(local.rotation_rules, "schedule_expression", null)
+    automatically_after_days = try(local.rotation_rules.automatically_after_days, null)
+    duration                 = try(local.rotation_rules.duration, null)
+    schedule_expression      = try(local.rotation_rules.schedule_expression, null)
   }
 
   rotate_immediately = local.rotate_immediately
