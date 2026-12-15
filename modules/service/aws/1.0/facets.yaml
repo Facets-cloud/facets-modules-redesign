@@ -211,6 +211,7 @@ spec:
         - cronjob
       properties:
         retry:
+          title: Retry Count
           type: string
           default: 5
           minimum: 1
@@ -964,7 +965,6 @@ spec:
                       description: Path within the host filesystem to mount a specific
                         directory or file
                   required:
-                  - name
                   - mount_path
       required:
       - size
@@ -1309,7 +1309,6 @@ spec:
                               description: Path within the host filesystem to mount
                                 a specific directory or file
                           required:
-                          - name
                           - mount_path
               required:
               - size
@@ -1576,7 +1575,6 @@ spec:
                               description: Path within the host filesystem to mount
                                 a specific directory or file
                           required:
-                          - name
                           - mount_path
                 ports:
                   type: object

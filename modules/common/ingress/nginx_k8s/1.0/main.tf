@@ -19,7 +19,8 @@ locals {
   }
 
   # Merge user supplied values with PDB configuration
-  user_supplied_helm_values = merge(local.base_helm_values, local.pdb_helm_values)
+  # Deep-merge the controller map so user helm_values.controller.* is not discarded by the PDB block
+  user_supplied_helm_values = merge(local.base_helm_values, { controller = merge(lookup(local.base_helm_values, "controller", {}), local.pdb_helm_values.controller) })
   ingressRoutes             = { for x, y in lookup(var.instance.spec, "rules", {}) : x => y }
   record_type               = lookup(var.inputs.kubernetes_details, "lb_service_record_type", var.inputs.kubernetes_details.cloud_provider == "AWS" ? "CNAME" : "A")
   #If environment name and instance exceeds 33 , take md5
@@ -292,6 +293,9 @@ locals {
 resource "helm_release" "nginx_ingress_ctlr" {
   name = local.name
   wait = lookup(var.instance.spec, "helm_wait", true)
+  # Referencing the ALB controller input orders this release after the controller on create
+  # and before it on destroy (the LoadBalancer Service finalizer needs the controller).
+  description = "nginx ingress${try(var.inputs.alb_controller_details.attributes.helm_release_id, null) != null ? " (alb-controller: ${var.inputs.alb_controller_details.attributes.helm_release_id})" : ""}"
 
   depends_on = [kubernetes_config_map_v1.custom_error_pages_configmap]
 
@@ -327,7 +331,9 @@ resource "helm_release" "nginx_ingress_ctlr" {
       controller = {
         extraArgs = merge({
           "enable-ssl-chain-completion" : "true"
-        }, local.disable_endpoint_validation ? { "default-ssl-certificate" : "default/${local.dns_validation_secret_name}" } : {})
+          }, local.disable_endpoint_validation ? { "default-ssl-certificate" : "default/${local.dns_validation_secret_name}" } : {},
+          # Host-less routing: requests matching no Ingress rule (e.g. the bare LB hostname) go to this service
+        try(var.instance.spec.default_backend_service, null) != null && try(var.instance.spec.default_backend_service, "") != "" ? { "default-backend-service" : "${var.environment.namespace}/${var.instance.spec.default_backend_service}" } : {})
       }
     }),
     # service:

@@ -68,8 +68,8 @@ locals {
   # Storage configuration
   storage_type = "gp3"
 
-  # Backup configuration (hardcoded for security)
-  backup_retention_period = 7
+  # Backup configuration (retention configurable, default 7 days)
+  backup_retention_period = coalesce(try(var.instance.spec.security_config.backup_retention_days, null), 7)
   backup_window           = "03:00-04:00"
   maintenance_window      = "sun:04:00-sun:05:00"
 

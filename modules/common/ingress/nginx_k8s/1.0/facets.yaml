@@ -43,6 +43,12 @@ inputs:
       resource_name: default
     displayName: Certificate Manager
     description: Certificate Manager configuration for TLS certificate management
+  alb_controller_details:
+    type: '@facets/aws-alb-controller'
+    optional: true
+    displayName: AWS Load Balancer Controller
+    description: On AWS, wire the AWS Load Balancer Controller so the ingress is created
+      after it and destroyed before it (the LoadBalancer Service uses its finalizer)
 spec:
   title: Nginx Ingress Controller
   type: object
@@ -635,6 +641,12 @@ spec:
       description: Wait until the ingress controller is ready before the release
         is marked as successful
       default: true
+    default_backend_service:
+      type: string
+      title: Default Backend Service
+      description: Kubernetes service that receives requests matching no rule, such
+        as the bare load balancer hostname when no domain is used
+      x-ui-placeholder: Service name, for example api
     helm_values:
       type: object
       title: Helm Values
@@ -646,7 +658,6 @@ spec:
   - force_ssl_redirection
   x-ui-order:
   - basic_auth
-  - grpc
   - private
   - disable_base_domain
   - domains
@@ -662,6 +673,7 @@ spec:
   - domain_prefix_override
   - disable_endpoint_validation
   - helm_wait
+  - default_backend_service
   - helm_values
 outputs:
   default:
@@ -676,7 +688,6 @@ sample:
   spec:
     private: false
     basic_auth: false
-    grpc: false
     domains: {}
     rules: {}
     force_ssl_redirection: true

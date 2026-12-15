@@ -93,6 +93,7 @@ spec:
       title: Security & Protection
       x-ui-order:
       - deletion_protection
+      - backup_retention_days
       properties:
         deletion_protection:
           type: boolean
@@ -100,6 +101,13 @@ spec:
           description: Protect database from accidental deletion (recommended for
             production)
           default: true
+        backup_retention_days:
+          type: integer
+          title: Backup Retention (days)
+          description: Days to keep automated backups (1-35). Use 1 for dev, 7+ for production.
+          minimum: 1
+          maximum: 35
+          default: 7
       required:
       - deletion_protection
     restore_config:
