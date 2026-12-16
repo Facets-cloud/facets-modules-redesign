@@ -102,7 +102,7 @@ module "sr-name" {
 }
 
 module "app-helm-chart" {
-  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.0"
+  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.1"
   namespace      = local.namespace
   chart_name     = lower(var.instance_name)
   values         = local.instance_with_vpa_config

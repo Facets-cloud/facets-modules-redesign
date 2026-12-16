@@ -137,7 +137,7 @@ module "app-helm-chart" {
   depends_on = [
     module.gcp-workload-identity
   ]
-  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.0"
+  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.1"
   namespace      = local.namespace
   chart_name     = lower(var.instance_name)
   values         = local.instance

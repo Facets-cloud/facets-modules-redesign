@@ -146,7 +146,7 @@ module "app-helm-chart" {
     module.azure-aadpod-identity,
     module.azure-aadpod-identity-binding
   ]
-  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.0"
+  source         = "github.com/Facets-cloud/facets-utility-modules//application/2.1"
   namespace      = local.namespace
   chart_name     = local.name
   values         = local.instance_with_vpa_config
