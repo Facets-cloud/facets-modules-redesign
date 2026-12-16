@@ -1,0 +1,144 @@
+# Artifactories Module (1.1, keyless ECR)
+
+## Overview
+
+Keeps ECR image pull secrets in a Kubernetes cluster **without any stored AWS keys**.
+Use it for clusters outside AWS (GKE, AKS, any other Kubernetes) that pull from ECR.
+
+Unlike 1.0, this version does not read `deploymentcontext.json` and never handles AWS
+access keys. Each cluster gets its own pull role in the registry account. The role trusts
+the cluster's OIDC issuer, and the module exchanges a projected ServiceAccount token for
+short-lived credentials (`AssumeRoleWithWebIdentity`).
+
+The output (`@facets/artifactories`: `registry_secrets_list`, `registry_secret_objects`)
+has the same shape as 1.0, so consumers such as service and ingress keep working.
+
+> **EKS needs none of this.** An EKS cluster in the same or another AWS account pulls through
+> its node role. Grant that role pull access with an ECR repository policy, and attach the
+> AmazonEC2ContainerRegistryReadOnly policy (or equivalent) to the node role. No refresher
+> and no pull secret are needed.
+
+## What it creates
+
+```mermaid
+flowchart LR
+  CJ[CronJob / initial Job<br/>facets-system] -->|projected SA token<br/>aud sts.amazonaws.com| STS[AWS STS<br/>AssumeRoleWithWebIdentity]
+  STS --> ECR[ecr:GetAuthorizationToken]
+  ECR -->|token| CJ
+  CJ -->|server-side apply| S[dockerconfigjson Secret<br/>target namespaces]
+```
+
+- Namespace `facets-system`, created when `create_system_namespace` is true (the default).
+  Turn the flag off if the namespace already exists.
+- ServiceAccount `facets-system/registry-puller`. The name is fixed because the IAM trust
+  policy pins it. Use only one artifactories 1.1 instance per cluster.
+- One Role and RoleBinding per target namespace. They allow `create` on secrets, plus
+  `get` and `patch` on the named pull secrets only. Nothing is granted cluster-wide, and
+  there is no `list` or `delete`.
+- Per registry:
+  - a CronJob (every 6h by default; ECR tokens last 12h)
+  - a Job that runs once at install, so pulls work before the first scheduled run. The
+    release fails if the pull role is not usable yet.
+
+Each run works in two steps, and the existing secret changes only if the run succeeds:
+
+1. **`ecr-login` init container** (`public.ecr.aws/aws-cli/aws-cli`): runs
+   `aws ecr get-login-password` with the projected token and renders the Secret manifests
+   into a memory-backed `emptyDir`.
+2. **`apply-secret` container** (`registry.k8s.io/kubectl`): runs
+   `kubectl apply --server-side`.
+
+If step 1 fails, step 2 never runs. Secrets are never deleted.
+
+### Images
+
+Both images are official and pinned by multi-arch digest. Neither image has both tools: the
+AWS CLI image has no kubectl, and the kubectl image has no shell. Splitting the work across
+an init container and a main container avoids third-party images. It also means only the
+kubectl container mounts a Kubernetes API token, and only the AWS CLI container mounts the
+STS token. Both containers run as non-root with a read-only root filesystem and drop all
+capabilities.
+
+## Spec
+
+| Field | Required | Default | Notes |
+|---|---|---|---|
+| `create_system_namespace` | no | `true` | Create `facets-system`. |
+| `registries.<key>.registry` | yes | | e.g. `111122223333.dkr.ecr.us-east-1.amazonaws.com` |
+| `registries.<key>.role_arn` | yes | | Pull role for this cluster (below). |
+| `registries.<key>.region` | no | from `registry` | |
+| `registries.<key>.namespaces` | no | environment namespace | Each namespace must exist. |
+| `registries.<key>.schedule` | no | `0 */6 * * *` | Cron schedule. |
+
+## Setting up the pull role (one per cluster)
+
+### 1. Find the cluster's OIDC issuer
+
+- Any cluster:
+
+  ```sh
+  kubectl get --raw /.well-known/openid-configuration | jq -r .issuer
+  ```
+
+- GKE: `https://container.googleapis.com/v1/projects/<project>/locations/<location>/clusters/<cluster>`.
+  The issuer is public.
+- AKS: enable the OIDC issuer, then read it with
+  `az aks show -g <rg> -n <cluster> --query oidcIssuerProfile.issuerUrl -o tsv`.
+- Other clusters: the issuer's `/.well-known/openid-configuration` and JWKS must be
+  reachable from AWS over public HTTPS. For self-managed clusters this means setting
+  `--service-account-issuer` and publishing the discovery documents.
+
+### 2. Create the IAM OIDC provider in the registry account
+
+Do this once per issuer:
+
+```sh
+aws iam create-open-id-connect-provider --url <issuer> --client-id-list sts.amazonaws.com
+```
+
+### 3. Create the pull role
+
+The trust policy below uses `<issuer-host-and-path>`, which is the issuer without `https://`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "arn:aws:iam::<registry-account>:oidc-provider/<issuer-host-and-path>" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "<issuer-host-and-path>:sub": "system:serviceaccount:facets-system:registry-puller",
+        "<issuer-host-and-path>:aud": "sts.amazonaws.com"
+      }
+    }
+  }]
+}
+```
+
+Permissions policy. `ecr:GetAuthorizationToken` only accepts `*`. Scope the read actions to
+the repositories this cluster pulls:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*" },
+    {
+      "Effect": "Allow",
+      "Action": ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"],
+      "Resource": "arn:aws:ecr:<region>:<registry-account>:repository/<repo-or-prefix>*"
+    }
+  ]
+}
+```
+
+Put the role ARN in `role_arn`.
+
+## Migrating from 1.0
+
+Secret names are the same as 1.0 for the same resource and registry key. Moving an ECR
+registry from 1.0 to 1.1 overwrites the existing secret in place: server-side apply with
+`--force-conflicts` takes it over. Workloads keep their `imagePullSecrets`. Docker Hub and
+other non-ECR registries are still served by 1.0.
