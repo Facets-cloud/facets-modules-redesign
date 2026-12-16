@@ -2,6 +2,7 @@ variable "instance" {
   type = object({
     spec = object({
       create_system_namespace = optional(bool, true)
+      copy_to_all_namespaces  = optional(bool, false)
       registries = map(object({
         registry   = string
         role_arn   = string

@@ -63,12 +63,34 @@ capabilities.
 
 | Field | Required | Default | Notes |
 |---|---|---|---|
-| `create_system_namespace` | no | `true` | Create `facets-system`. |
+| `create_system_namespace` | no | `true` | Create `facets-system`. If `false`, `facets-system` must already exist. |
+| `copy_to_all_namespaces` | no | `false` | Also write each secret to `default` labelled `secret-copier=yes` (see below). |
 | `registries.<key>.registry` | yes | | e.g. `111122223333.dkr.ecr.us-east-1.amazonaws.com` |
 | `registries.<key>.role_arn` | yes | | Pull role for this cluster (below). |
 | `registries.<key>.region` | no | from `registry` | |
 | `registries.<key>.namespaces` | no | environment namespace | Each namespace must exist. |
 | `registries.<key>.schedule` | no | `0 */6 * * *` | Cron schedule. |
+
+### Namespace coverage
+
+The secret exists only in the namespaces you list (default: the environment namespace).
+A service in any other namespace that references it gets `ImagePullBackOff`.
+
+`copy_to_all_namespaces: true` also writes each secret to `default` with the label
+`secret-copier=yes`, and adds `default` to the Role scope. An existing
+**facets-secret-copier** (helm chart `secret-copier` 1.0.2, installed only on legacy
+facets-iac clusters) then replicates it into every namespace, including new ones.
+
+- This module does **not** install the copier. Without it, the flag only adds the
+  secret to `default`.
+- Security trade-off: the copier holds cluster-wide `secrets:*` RBAC. Prefer explicit
+  `namespaces` where you can.
+
+### Install-time Job
+
+The initial Job runs with `wait_for_completion` and a 5 minute timeout. If the pull role
+is not usable yet (missing OIDC provider, wrong trust policy, wrong ARN), the release
+blocks for up to 5 minutes and then fails. Create the role before the first release.
 
 ## Setting up the pull role (one per cluster)
 

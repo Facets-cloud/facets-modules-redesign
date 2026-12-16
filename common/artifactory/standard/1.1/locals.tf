@@ -11,6 +11,10 @@ locals {
 
   create_system_namespace = var.instance.spec.create_system_namespace
 
+  # Opt-in: also write each secret to `default` labelled for the pre-existing
+  # facets-secret-copier, which replicates it into every namespace.
+  copy_to_all_namespaces = var.instance.spec.copy_to_all_namespaces
+
   # Official images pinned by multi-arch index digest. Neither ships both tools:
   # aws-cli has a shell but no kubectl; registry.k8s.io/kubectl has no shell.
   aws_cli_image = "public.ecr.aws/aws-cli/aws-cli:2.44.1@sha256:376715c9991e3370ee6580edaf4eaf488a4d9a04274b35bd9db76771f9e0d959"
@@ -18,10 +22,13 @@ locals {
 
   registries = {
     for key, r in var.instance.spec.registries : key => {
-      registry    = r.registry
-      role_arn    = r.role_arn
-      region      = coalesce(r.region, split(".", r.registry)[3])
-      namespaces  = distinct(coalescelist(coalesce(r.namespaces, []), [local.env_namespace]))
+      registry = r.registry
+      role_arn = r.role_arn
+      region   = coalesce(r.region, split(".", r.registry)[3])
+      namespaces = distinct(concat(
+        coalescelist(coalesce(r.namespaces, []), [local.env_namespace]),
+        local.copy_to_all_namespaces ? ["default"] : []
+      ))
       schedule    = coalesce(r.schedule, "0 */6 * * *")
       secret_name = module.name[key].name
     }
@@ -44,7 +51,7 @@ locals {
         metadata = {
           name      = r.secret_name
           namespace = ns
-          labels    = local.labels
+          labels    = local.copy_to_all_namespaces && ns == "default" ? merge(local.labels, { "secret-copier" = "yes" }) : local.labels
         }
         data = { ".dockerconfigjson" = "__DOCKERCONFIGJSON__" }
       })}"

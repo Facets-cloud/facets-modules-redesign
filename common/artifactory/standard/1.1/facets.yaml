@@ -44,6 +44,14 @@ spec:
         ServiceAccount and refresher jobs. Turn off if the namespace already exists
         in the cluster.
       default: true
+    copy_to_all_namespaces:
+      type: boolean
+      title: Copy To All Namespaces
+      description: Also write each pull secret to the default namespace with label
+        secret-copier=yes so an already-installed facets-secret-copier replicates
+        it into every namespace, including new ones. The copier is not installed
+        by this module.
+      default: false
     registries:
       title: ECR Registries
       type: object
@@ -108,4 +116,5 @@ sample:
   disabled: true
   spec:
     create_system_namespace: true
+    copy_to_all_namespaces: false
     registries: {}
