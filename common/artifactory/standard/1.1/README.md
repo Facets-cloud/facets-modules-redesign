@@ -34,7 +34,16 @@ flowchart LR
   `system:serviceaccount:<environment namespace>:registry-puller-<resource name>`
   (underscores in the resource name become `-`).
 - One Role and RoleBinding (`registry-puller-<resource name>-<environment namespace>`) per
-  target namespace. They allow `create` on secrets, plus
+  target namespace.
+- **Security note:** the ServiceAccount lives in the application (environment) namespace.
+  Anyone who can create pods there can run a pod as `registry-puller-<resource name>`. That
+  pod can create secrets in every target namespace, and get/patch the module's pull
+  secrets there. It can also assume the pull role, which can only read ECR. Limit pod-create
+  rights in the environment namespace, and keep `namespaces` short.
+- **One environment per namespace.** Environments that share a cluster must use different
+  namespaces. Nothing in this module (or in 1.0, whose secret and CronJob names also leave
+  out the environment) stops two environments in the same namespace from overwriting each
+  other's objects. They allow `create` on secrets, plus
   `get` and `patch` on the named pull secrets only. Nothing is granted cluster-wide, and
   there is no `list` or `delete`.
 - Per registry:
@@ -68,7 +77,9 @@ capabilities.
 | Field | Required | Default | Notes |
 |---|---|---|---|
 | `copy_to_all_namespaces` | no | `false` | Also write each secret to `default` labelled `secret-copier=yes` (see below). |
-| `additional_pull_secrets` | no | `[]` | Existing non-ECR pull secret names passed through to the output (see Migrating). |
+| `include_non_ecr_registries` | no | `false` | Keep 1.0's key-based non-ECR pull secrets (see Migrating). |
+| `non_ecr_registry_names` | no | `[]` (all) | Non-ECR registries to include when the flag is on. |
+| `additional_pull_secrets` | no | `[]` | Names of existing `kubernetes.io/dockerconfigjson` secrets passed through to the output. |
 | `registries.<key>.registry` | yes | | e.g. `111122223333.dkr.ecr.us-east-1.amazonaws.com` |
 | `registries.<key>.role_arn` | yes | | Pull role for this cluster (below). |
 | `registries.<key>.region` | no | from `registry` | |
@@ -171,13 +182,19 @@ role: list each environment's subject in the `sub` condition (`StringEquals` acc
    resource name and the key, so `registries.<1.0 registry name>` keeps the same secret
    name. The 1.0 ECR secret is overwritten in place (server-side apply with
    `--force-conflicts`), and workloads keep their `imagePullSecrets`.
-2. **Non-ECR registries are not carried over.** 1.1 does not read the deployment context,
-   so Docker Hub, GAR, ACR and other key-based registries that 1.0 included (for example
-   through `include_all`) are dropped. Their Terraform-managed secrets are deleted on the
-   switch, and services, which take one artifactories input, get `ImagePullBackOff`. Before
-   switching, create those secrets another way (for example the `kubernetes_secret`
-   module) and list their names in `additional_pull_secrets`. A non-ECR host in
-   `registries` fails validation with this guidance.
-3. **After the move, clean up the key path:** delete the old IAM user and its access key
+2. **Non-ECR registries (Docker Hub, GAR, ACR, ...).** Services take one artifactories
+   input, so these must stay in this module. Set `include_non_ecr_registries: true` and,
+   to mirror a 1.0 `include_all: false` list, `non_ecr_registry_names`. 1.1 then creates
+   those secrets with the same logic, names and Terraform addresses as 1.0, so the upgrade
+   leaves them untouched. This is the only case where 1.1 reads `deploymentcontext.json`,
+   and it ignores the ECR entries (and their keys) in it. Without the flag, the 1.0 non-ECR
+   secrets are deleted on the switch. A non-ECR host in `registries` fails validation.
+   Do not recreate them with the `kubernetes_secret` module: it creates `Opaque` secrets,
+   which the kubelet ignores for image pulls.
+3. **Upgrade plan.** `moved` blocks map 1.0's CronJob and initial Job to their 1.1
+   addresses, so the plan updates the CronJob in place and replaces the Job instead of
+   failing with "already exists". 1.0's ServiceAccount, Role, RoleBinding and the config
+   secret that held the AWS key are destroyed.
+4. **After the move, clean up the key path:** delete the old IAM user and its access key
    that 1.0 used for this registry, and remove the key-based registry entry from the
    control plane.

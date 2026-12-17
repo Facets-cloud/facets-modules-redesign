@@ -1,8 +1,10 @@
 variable "instance" {
   type = object({
     spec = object({
-      copy_to_all_namespaces  = optional(bool, false)
-      additional_pull_secrets = optional(list(string), [])
+      copy_to_all_namespaces     = optional(bool, false)
+      additional_pull_secrets    = optional(list(string), [])
+      include_non_ecr_registries = optional(bool, false)
+      non_ecr_registry_names     = optional(list(string), [])
       registries = map(object({
         registry               = string
         role_arn               = string
@@ -24,7 +26,7 @@ variable "instance" {
       for r in values(var.instance.spec.registries) :
       can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com(\\.cn)?$", r.registry))
     ])
-    error_message = "Each registry must be an ECR registry host such as 111122223333.dkr.ecr.us-east-1.amazonaws.com (no scheme, no path). artifactories 1.1 only refreshes ECR. For Docker Hub, GAR, ACR or other registries, create the pull secret separately (e.g. kubernetes_secret) and list its name in additional_pull_secrets."
+    error_message = "Each registry must be an ECR registry host such as 111122223333.dkr.ecr.us-east-1.amazonaws.com (no scheme, no path). artifactories 1.1 only refreshes ECR. For Docker Hub, GAR, ACR or other control-plane registries, set include_non_ecr_registries (optionally non_ecr_registry_names) instead."
   }
 
   validation {

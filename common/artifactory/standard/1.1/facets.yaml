@@ -45,13 +45,29 @@ spec:
         it into every namespace, including new ones. The copier is not installed
         by this module.
       default: false
+    include_non_ecr_registries:
+      type: boolean
+      title: Include Non-ECR Registries
+      description: Keep the key-based pull secrets for non-ECR registries (Docker
+        Hub, GAR, ACR, ...) mapped to the project, exactly as 1.0 does. ECR registries
+        from the control plane are ignored; ECR stays keyless via registries.
+      default: false
+    non_ecr_registry_names:
+      title: Non-ECR Registry Names
+      type: array
+      description: Non-ECR registry names to include. Empty means all non-ECR registries
+        mapped to the project.
+      x-ui-visible-if:
+        field: spec.include_non_ecr_registries
+        values:
+        - true
+      items:
+        type: string
     additional_pull_secrets:
       title: Additional Pull Secrets
       type: array
-      description: Names of existing image pull secrets (Docker Hub, GAR, ACR, ...)
-        to include in this module's output unchanged. 1.1 only manages ECR; create
-        other registries' secrets separately (e.g. kubernetes_secret) and list them
-        here so services keep them.
+      description: Names of existing kubernetes.io/dockerconfigjson pull secrets
+        to include in this module's output unchanged.
       items:
         type: string
     registries:
@@ -112,6 +128,7 @@ iac:
   - variables.tf
   - locals.tf
   - main.tf
+  - non_ecr.tf
   - outputs.tf
 sample:
   version: '1.1'
@@ -120,4 +137,5 @@ sample:
   disabled: true
   spec:
     copy_to_all_namespaces: false
+    include_non_ecr_registries: false
     registries: {}
