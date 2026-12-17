@@ -100,7 +100,7 @@ locals {
   # Secrets to mount in Alertmanager: the user's (if any) plus the control plane token
   cc_auth_secret_name       = "${module.name.name}-cc-auth"
   user_alertmanager_spec    = lookup(lookup(local.valuesSpec, "alertmanager", {}), "alertmanagerSpec", {})
-  alertmanager_secret_names = distinct(concat(lookup(local.user_alertmanager_spec, "secrets", []), [local.cc_auth_secret_name]))
+  alertmanager_secret_names = distinct(concat(coalesce(lookup(local.user_alertmanager_spec, "secrets", null), []), [local.cc_auth_secret_name]))
 
   # The chart can run Alertmanager in another namespace. The secret must be there too
   alertmanager_namespace = coalesce(
