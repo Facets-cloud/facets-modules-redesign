@@ -20,7 +20,7 @@ resource "random_password" "grafana_admin" {
 resource "kubernetes_secret_v1" "cc_auth" {
   metadata {
     name      = local.cc_auth_secret_name
-    namespace = local.namespace
+    namespace = local.alertmanager_namespace
   }
 
   data = {

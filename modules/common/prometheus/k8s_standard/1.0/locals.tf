@@ -102,6 +102,13 @@ locals {
   user_alertmanager_spec    = lookup(lookup(local.valuesSpec, "alertmanager", {}), "alertmanagerSpec", {})
   alertmanager_secret_names = distinct(concat(lookup(local.user_alertmanager_spec, "secrets", []), [local.cc_auth_secret_name]))
 
+  # The chart can run Alertmanager in another namespace. The secret must be there too
+  alertmanager_namespace = coalesce(
+    lookup(lookup(local.valuesSpec, "alertmanager", {}), "namespaceOverride", null),
+    lookup(local.valuesSpec, "namespaceOverride", null),
+    local.namespace
+  )
+
   # Facets default receiver with platform webhooks - MUST ALWAYS BE PRESENT
   facets_default_receiver = {
     name = "default"
