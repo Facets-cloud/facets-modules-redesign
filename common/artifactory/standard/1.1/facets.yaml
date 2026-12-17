@@ -1,0 +1,143 @@
+intent: artifactories
+flavor: standard
+version: '1.1'
+description: Keyless ECR image pull secrets for any Kubernetes cluster (GKE, AKS,
+  other) via the cluster's OIDC issuer and AssumeRoleWithWebIdentity
+clouds:
+- gcp
+- kubernetes
+- azure
+- aws
+intentDetails:
+  type: storage
+  description: Manages container registry secrets for pulling images from artifactories
+  displayName: Artifactories
+inputs:
+  kubernetes_details:
+    optional: false
+    type: '@facets/kubernetes-details'
+    displayName: Kubernetes Cluster
+    default:
+      resource_type: kubernetes_cluster
+      resource_name: default
+    providers:
+    - kubernetes
+    - kubernetes-alpha
+    - helm
+  kubernetes_node_pool_details:
+    type: '@facets/kubernetes_nodepool'
+    displayName: Node Pool
+    optional: true
+    default:
+      resource_type: kubernetes_node_pool
+      resource_name: general-purpose
+spec:
+  title: Artifactories
+  type: object
+  description: ECR registries to keep image pull secrets for, using a per-cluster
+    pull role and no stored AWS keys.
+  properties:
+    copy_to_all_namespaces:
+      type: boolean
+      title: Copy To All Namespaces
+      description: Also write each pull secret to the default namespace with label
+        secret-copier=yes so an already-installed facets-secret-copier replicates
+        it into every namespace, including new ones. The copier is not installed
+        by this module.
+      default: false
+    include_non_ecr_registries:
+      type: boolean
+      title: Include Non-ECR Registries
+      description: Keep the key-based pull secrets for non-ECR registries (Docker
+        Hub, GAR, ACR, ...) mapped to the project, exactly as 1.0 does. ECR registries
+        from the control plane are ignored; ECR stays keyless via registries.
+        WARNING when upgrading from 1.0, leaving this off DELETES the non-ECR pull
+        secrets 1.0 created, and services using them fail to pull.
+      default: false
+    non_ecr_registry_names:
+      title: Non-ECR Registry Names
+      type: array
+      description: Non-ECR registry names to include. Empty means all non-ECR registries
+        mapped to the project.
+      x-ui-visible-if:
+        field: spec.include_non_ecr_registries
+        values:
+        - true
+      items:
+        type: string
+    additional_pull_secrets:
+      title: Additional Pull Secrets
+      type: array
+      description: Names of existing kubernetes.io/dockerconfigjson pull secrets
+        to include in this module's output unchanged.
+      items:
+        type: string
+    registries:
+      title: ECR Registries
+      type: object
+      description: Map of ECR registries. Each gets one image pull secret, refreshed
+        by a CronJob that assumes the given pull role with the cluster's projected
+        ServiceAccount token.
+      patternProperties:
+        ^[a-zA-Z0-9_.-]*$:
+          title: ECR Registry
+          description: One ECR registry and the pull role used to read it.
+          type: object
+          properties:
+            registry:
+              title: Registry
+              type: string
+              description: ECR registry host, e.g. 111122223333.dkr.ecr.us-east-1.amazonaws.com
+              pattern: ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$
+            role_arn:
+              title: Pull Role ARN
+              type: string
+              description: IAM role in the registry account that trusts this cluster's
+                OIDC issuer for system:serviceaccount:<environment namespace>:registry-puller-<resource
+                name>. See the module README for the trust policy.
+              pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/.+$
+            region:
+              title: Region
+              type: string
+              description: Registry region. Defaults to the region in the registry
+                host.
+            namespaces:
+              title: Namespaces
+              type: array
+              description: Namespaces to create the pull secret in. Defaults to the
+                environment namespace. Each namespace must already exist.
+              items:
+                type: string
+            refresh_interval_hours:
+              title: Refresh Interval (hours)
+              type: integer
+              description: Hours between token refreshes. ECR tokens last 12h, so
+                1 to 11.
+              minimum: 1
+              maximum: 11
+              default: 4
+          required:
+          - registry
+          - role_arn
+  required:
+  - registries
+outputs:
+  default:
+    type: '@facets/artifactories'
+    title: Artifactories Details
+iac:
+  validated_files:
+  - variables.tf
+  - locals.tf
+  - main.tf
+  - non_ecr.tf
+  - outputs.tf
+sample:
+  version: '1.1'
+  flavor: standard
+  kind: artifactories
+  disabled: true
+  spec:
+    copy_to_all_namespaces: false
+    include_non_ecr_registries: false
+    registries: {}
