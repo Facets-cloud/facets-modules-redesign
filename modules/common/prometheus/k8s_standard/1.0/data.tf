@@ -10,5 +10,5 @@ data "external" "cc_env" {
 locals {
   # Control plane metadata from environment variables
   cc_host       = data.external.cc_env.result.cc_host
-  cc_auth_token = data.external.cc_env.result.cc_auth_token
+  cc_auth_token = sensitive(data.external.cc_env.result.cc_auth_token)
 }

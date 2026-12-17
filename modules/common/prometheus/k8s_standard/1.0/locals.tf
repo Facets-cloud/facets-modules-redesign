@@ -97,6 +97,11 @@ locals {
   user_global              = lookup(local.user_alertmanager_config, "global", {})
   user_route               = lookup(local.user_alertmanager_config, "route", {})
 
+  # Secrets to mount in Alertmanager: the user's (if any) plus the control plane token
+  cc_auth_secret_name       = "${module.name.name}-cc-auth"
+  user_alertmanager_spec    = lookup(lookup(local.valuesSpec, "alertmanager", {}), "alertmanagerSpec", {})
+  alertmanager_secret_names = distinct(concat(lookup(local.user_alertmanager_spec, "secrets", []), [local.cc_auth_secret_name]))
+
   # Facets default receiver with platform webhooks - MUST ALWAYS BE PRESENT
   facets_default_receiver = {
     name = "default"
@@ -109,7 +114,7 @@ locals {
         url           = "https://${local.cc_host}/cc/v1/clusters/${var.environment.environment_id}/alerts"
         send_resolved = true
         http_config = {
-          bearer_token = local.cc_auth_token
+          bearer_token_file = "/etc/alertmanager/secrets/${local.cc_auth_secret_name}/token"
         }
       }
     ]
@@ -148,6 +153,9 @@ locals {
           receivers = local.all_receivers # User receivers + Facets default
         }
       )
+      alertmanagerSpec = {
+        secrets = local.alertmanager_secret_names
+      }
     }
   }
 
