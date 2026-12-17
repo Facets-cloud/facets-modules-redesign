@@ -163,7 +163,7 @@ resource "kubernetes_cron_job_v1" "refresher" {
             container {
               name  = "apply-secret"
               image = local.kubectl_image
-              args  = ["apply", "--server-side", "--force-conflicts", "--field-manager=registry-puller", "-f", "/work/secrets.yaml"]
+              args  = ["--kubeconfig=/work/kubeconfig", "apply", "--server-side", "--force-conflicts", "--field-manager=registry-puller", "-f", "/work/secrets.yaml"]
               env {
                 name  = "HOME"
                 value = "/tmp"
@@ -180,8 +180,8 @@ resource "kubernetes_cron_job_v1" "refresher" {
                 }
               }
               volume_mount {
-                name       = "kube-api-access"
-                mount_path = "/var/run/secrets/kubernetes.io/serviceaccount"
+                name       = "api-token"
+                mount_path = "/var/run/secrets/kube-api"
                 read_only  = true
               }
               volume_mount {
@@ -207,7 +207,7 @@ resource "kubernetes_cron_job_v1" "refresher" {
               }
             }
             volume {
-              name = "kube-api-access"
+              name = "api-token"
               projected {
                 sources {
                   service_account_token {
@@ -361,7 +361,7 @@ resource "kubernetes_job_v1" "initial" {
         container {
           name  = "apply-secret"
           image = local.kubectl_image
-          args  = ["apply", "--server-side", "--force-conflicts", "--field-manager=registry-puller", "-f", "/work/secrets.yaml"]
+          args  = ["--kubeconfig=/work/kubeconfig", "apply", "--server-side", "--force-conflicts", "--field-manager=registry-puller", "-f", "/work/secrets.yaml"]
           env {
             name  = "HOME"
             value = "/tmp"
@@ -378,8 +378,8 @@ resource "kubernetes_job_v1" "initial" {
             }
           }
           volume_mount {
-            name       = "kube-api-access"
-            mount_path = "/var/run/secrets/kubernetes.io/serviceaccount"
+            name       = "api-token"
+            mount_path = "/var/run/secrets/kube-api"
             read_only  = true
           }
           volume_mount {
@@ -405,7 +405,7 @@ resource "kubernetes_job_v1" "initial" {
           }
         }
         volume {
-          name = "kube-api-access"
+          name = "api-token"
           projected {
             sources {
               service_account_token {
@@ -452,4 +452,16 @@ resource "kubernetes_job_v1" "initial" {
     }
   }
   depends_on = [kubernetes_role_binding_v1.puller]
+}
+
+# 1.0 -> 1.1: same object names and namespace, different addresses. Without
+# these, the upgrade plan tries to create objects that already exist.
+moved {
+  from = kubernetes_cron_job_v1.ecr-token-refresher-cron
+  to   = kubernetes_cron_job_v1.refresher
+}
+
+moved {
+  from = kubernetes_job_v1.ecr-token-refresher-initial
+  to   = kubernetes_job_v1.initial
 }

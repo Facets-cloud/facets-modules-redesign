@@ -30,11 +30,12 @@ flowchart LR
 
 - ServiceAccount `registry-puller-<resource name>` in the environment namespace. It is
   per instance, so environments sharing a cluster (dependent or ephemeral environments)
-  never collide. The pull role's trust policy pins it as
+  never collide as long as they use different namespaces. The pull role's trust policy pins it as
   `system:serviceaccount:<environment namespace>:registry-puller-<resource name>`
   (underscores in the resource name become `-`).
 - One Role and RoleBinding (`registry-puller-<resource name>-<environment namespace>`) per
-  target namespace.
+  target namespace. They allow `create` on secrets, plus `get` and `patch` on the named
+  pull secrets only. Nothing is granted cluster-wide, and there is no `list` or `delete`.
 - **Security note:** the ServiceAccount lives in the application (environment) namespace.
   Anyone who can create pods there can run a pod as `registry-puller-<resource name>`. That
   pod can create secrets in every target namespace, and get/patch the module's pull
@@ -43,9 +44,7 @@ flowchart LR
 - **One environment per namespace.** Environments that share a cluster must use different
   namespaces. Nothing in this module (or in 1.0, whose secret and CronJob names also leave
   out the environment) stops two environments in the same namespace from overwriting each
-  other's objects. They allow `create` on secrets, plus
-  `get` and `patch` on the named pull secrets only. Nothing is granted cluster-wide, and
-  there is no `list` or `delete`.
+  other's objects.
 - Per registry:
   - a CronJob, every `refresh_interval_hours` (default 4, at most 11; ECR tokens last 12h)
   - a Job that runs once at install, so pulls work before the first scheduled run. The
@@ -191,10 +190,18 @@ role: list each environment's subject in the `sub` condition (`StringEquals` acc
    secrets are deleted on the switch. A non-ECR host in `registries` fails validation.
    Do not recreate them with the `kubernetes_secret` module: it creates `Opaque` secrets,
    which the kubelet ignores for image pulls.
-3. **Upgrade plan.** `moved` blocks map 1.0's CronJob and initial Job to their 1.1
+3. **Keep the 1.0 namespace.** 1.0 ignores the environment namespace: with
+   `metadata.namespace` unset it puts its CronJob, Job and secrets in `default`. 1.1
+   defaults to the environment namespace. If the two differ, the upgrade replaces the
+   CronJob and Job and destroys and recreates the non-ECR secrets in a new namespace,
+   leaving a pull-secret gap. To upgrade in place, set `metadata.namespace` on the 1.1
+   resource to the namespace 1.0 used (`default` unless 1.0 had `metadata.namespace`
+   set). The pull role's trust subject then uses that namespace. Check the plan before
+   applying: the moved CronJob must show "updated in-place", not "must be replaced".
+4. **Upgrade plan.** `moved` blocks map 1.0's CronJob and initial Job to their 1.1
    addresses, so the plan updates the CronJob in place and replaces the Job instead of
    failing with "already exists". 1.0's ServiceAccount, Role, RoleBinding and the config
    secret that held the AWS key are destroyed.
-4. **After the move, clean up the key path:** delete the old IAM user and its access key
+5. **After the move, clean up the key path:** delete the old IAM user and its access key
    that 1.0 used for this registry, and remove the key-based registry entry from the
    control plane.

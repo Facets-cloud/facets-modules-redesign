@@ -51,6 +51,8 @@ spec:
       description: Keep the key-based pull secrets for non-ECR registries (Docker
         Hub, GAR, ACR, ...) mapped to the project, exactly as 1.0 does. ECR registries
         from the control plane are ignored; ECR stays keyless via registries.
+        WARNING when upgrading from 1.0, leaving this off DELETES the non-ECR pull
+        secrets 1.0 created, and services using them fail to pull.
       default: false
     non_ecr_registry_names:
       title: Non-ECR Registry Names

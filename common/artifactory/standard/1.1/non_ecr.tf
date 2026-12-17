@@ -8,6 +8,8 @@ locals {
   non_ecr_names    = var.instance.spec.non_ecr_registry_names
   non_ecr_all      = local.include_non_ecr ? jsondecode(file("../deploymentcontext.json"))["artifactoryDetails"] : []
   non_ecr_selected = length(local.non_ecr_names) == 0
+  non_ecr_known    = [for a in local.non_ecr_all : a["name"] if lookup(a, "artifactoryType", "ECR") != "ECR"]
+  non_ecr_unknown  = [for n in local.non_ecr_names : n if !contains(local.non_ecr_known, n)]
   artifactories_dockerhub = {
     for a in local.non_ecr_all : a["name"] => a
     if lookup(a, "artifactoryType", "ECR") != "ECR" && (local.non_ecr_selected || contains(local.non_ecr_names, a["name"]))
@@ -43,6 +45,16 @@ locals {
   }
 }
 
+resource "terraform_data" "non_ecr_names_check" {
+  count = local.include_non_ecr ? 1 : 0
+  lifecycle {
+    precondition {
+      condition     = length(local.non_ecr_unknown) == 0
+      error_message = "non_ecr_registry_names contains names that are not non-ECR registries mapped to this project: ${join(", ", local.non_ecr_unknown)}. Known non-ECR registries: ${join(", ", local.non_ecr_known)}."
+    }
+  }
+}
+
 module "name_dockerhub" {
   for_each        = local.secret_metadata
   source          = "github.com/Facets-cloud/facets-utility-modules//name"
@@ -65,16 +77,4 @@ resource "kubernetes_secret_v1" "registry_secret" {
     ".dockerconfigjson" : each.value.dockerconfigjson
   }
   type = "kubernetes.io/dockerconfigjson"
-}
-
-# 1.0 -> 1.1: same object names and namespace, different addresses. Without
-# these, the upgrade plan tries to create objects that already exist.
-moved {
-  from = kubernetes_cron_job_v1.ecr-token-refresher-cron
-  to   = kubernetes_cron_job_v1.refresher
-}
-
-moved {
-  from = kubernetes_job_v1.ecr-token-refresher-initial
-  to   = kubernetes_job_v1.initial
 }
