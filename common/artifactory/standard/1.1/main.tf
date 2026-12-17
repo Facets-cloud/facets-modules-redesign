@@ -9,24 +9,13 @@ module "name" {
   limit           = 52
 }
 
-# An explicit flag, not a lookup: a data-source-driven count breaks plans when
-# the cluster is created in the same release.
-resource "kubernetes_namespace_v1" "system" {
-  count = local.create_system_namespace ? 1 : 0
-  metadata {
-    name   = local.system_namespace
-    labels = { "app.kubernetes.io/managed-by" = "facets-artifactories" }
-  }
-}
-
 resource "kubernetes_service_account_v1" "puller" {
   metadata {
     name      = local.service_account
-    namespace = local.system_namespace
+    namespace = local.env_namespace
     labels    = local.labels
   }
   automount_service_account_token = false
-  depends_on                      = [kubernetes_namespace_v1.system]
 }
 
 # Least privilege: create secrets, and get/patch only the pull secrets this
@@ -34,7 +23,7 @@ resource "kubernetes_service_account_v1" "puller" {
 resource "kubernetes_role_v1" "puller" {
   for_each = local.namespace_secrets
   metadata {
-    name      = "registry-puller-${local.name}"
+    name      = local.rbac_name
     namespace = each.key
     labels    = local.labels
   }
@@ -54,7 +43,7 @@ resource "kubernetes_role_v1" "puller" {
 resource "kubernetes_role_binding_v1" "puller" {
   for_each = local.namespace_secrets
   metadata {
-    name      = "registry-puller-${local.name}"
+    name      = local.rbac_name
     namespace = each.key
     labels    = local.labels
   }
@@ -66,7 +55,7 @@ resource "kubernetes_role_binding_v1" "puller" {
   subject {
     kind      = "ServiceAccount"
     name      = kubernetes_service_account_v1.puller.metadata[0].name
-    namespace = local.system_namespace
+    namespace = local.env_namespace
   }
 }
 
@@ -74,7 +63,7 @@ resource "kubernetes_cron_job_v1" "refresher" {
   for_each = local.registries
   metadata {
     name      = each.value.secret_name
-    namespace = local.system_namespace
+    namespace = local.env_namespace
     labels    = local.labels
   }
   spec {
@@ -280,7 +269,7 @@ resource "kubernetes_job_v1" "initial" {
   }
   metadata {
     name      = "${each.value.secret_name}-initial"
-    namespace = local.system_namespace
+    namespace = local.env_namespace
     labels    = local.labels
   }
   spec {

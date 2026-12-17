@@ -37,13 +37,6 @@ spec:
   description: ECR registries to keep image pull secrets for, using a per-cluster
     pull role and no stored AWS keys.
   properties:
-    create_system_namespace:
-      type: boolean
-      title: Create facets-system Namespace
-      description: Create the facets-system namespace that hosts the registry-puller
-        ServiceAccount and refresher jobs. Turn off if the namespace already exists
-        in the cluster.
-      default: true
     copy_to_all_namespaces:
       type: boolean
       title: Copy To All Namespaces
@@ -52,6 +45,15 @@ spec:
         it into every namespace, including new ones. The copier is not installed
         by this module.
       default: false
+    additional_pull_secrets:
+      title: Additional Pull Secrets
+      type: array
+      description: Names of existing image pull secrets (Docker Hub, GAR, ACR, ...)
+        to include in this module's output unchanged. 1.1 only manages ECR; create
+        other registries' secrets separately (e.g. kubernetes_secret) and list them
+        here so services keep them.
+      items:
+        type: string
     registries:
       title: ECR Registries
       type: object
@@ -73,8 +75,8 @@ spec:
               title: Pull Role ARN
               type: string
               description: IAM role in the registry account that trusts this cluster's
-                OIDC issuer for system:serviceaccount:facets-system:registry-puller.
-                See the module README for the trust policy.
+                OIDC issuer for system:serviceaccount:<environment namespace>:registry-puller-<resource
+                name>. See the module README for the trust policy.
               pattern: ^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/.+$
             region:
               title: Region
@@ -88,12 +90,14 @@ spec:
                 environment namespace. Each namespace must already exist.
               items:
                 type: string
-            schedule:
-              title: Refresh Schedule
-              type: string
-              description: Cron schedule for refreshing the token (ECR tokens last
-                12h). Defaults to every 6 hours.
-              default: 0 */6 * * *
+            refresh_interval_hours:
+              title: Refresh Interval (hours)
+              type: integer
+              description: Hours between token refreshes. ECR tokens last 12h, so
+                1 to 11.
+              minimum: 1
+              maximum: 11
+              default: 4
           required:
           - registry
           - role_arn
@@ -115,6 +119,5 @@ sample:
   kind: artifactories
   disabled: true
   spec:
-    create_system_namespace: true
     copy_to_all_namespaces: false
     registries: {}

@@ -1,14 +1,14 @@
 variable "instance" {
   type = object({
     spec = object({
-      create_system_namespace = optional(bool, true)
       copy_to_all_namespaces  = optional(bool, false)
+      additional_pull_secrets = optional(list(string), [])
       registries = map(object({
-        registry   = string
-        role_arn   = string
-        region     = optional(string)
-        namespaces = optional(list(string))
-        schedule   = optional(string)
+        registry               = string
+        role_arn               = string
+        region                 = optional(string)
+        namespaces             = optional(list(string))
+        refresh_interval_hours = optional(number, 4)
       }))
     })
     metadata = optional(object({
@@ -24,7 +24,7 @@ variable "instance" {
       for r in values(var.instance.spec.registries) :
       can(regex("^[0-9]{12}\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com(\\.cn)?$", r.registry))
     ])
-    error_message = "Each registry must be an ECR registry host such as 111122223333.dkr.ecr.us-east-1.amazonaws.com (no scheme, no path)."
+    error_message = "Each registry must be an ECR registry host such as 111122223333.dkr.ecr.us-east-1.amazonaws.com (no scheme, no path). artifactories 1.1 only refreshes ECR. For Docker Hub, GAR, ACR or other registries, create the pull secret separately (e.g. kubernetes_secret) and list its name in additional_pull_secrets."
   }
 
   validation {
@@ -33,6 +33,14 @@ variable "instance" {
       can(regex("^arn:aws(-cn|-us-gov)?:iam::[0-9]{12}:role/.+$", r.role_arn))
     ])
     error_message = "Each role_arn must be an IAM role ARN such as arn:aws:iam::111122223333:role/ecr-pull-my-cluster."
+  }
+
+  validation {
+    condition = alltrue([
+      for r in values(var.instance.spec.registries) :
+      r.refresh_interval_hours >= 1 && r.refresh_interval_hours <= 11 && floor(r.refresh_interval_hours) == r.refresh_interval_hours
+    ])
+    error_message = "refresh_interval_hours must be a whole number from 1 to 11 so the secret is refreshed before the 12h ECR token expires."
   }
 }
 

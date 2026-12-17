@@ -4,12 +4,11 @@ locals {
   env_namespace = coalesce(local.metadata.namespace, var.environment.namespace, "default")
   labels        = coalesce(local.metadata.labels, {})
 
-  # Fixed so the per-cluster IAM trust policy can pin
-  # sub = system:serviceaccount:facets-system:registry-puller.
-  system_namespace = "facets-system"
-  service_account  = "registry-puller"
-
-  create_system_namespace = var.instance.spec.create_system_namespace
+  # Per instance and in the environment namespace, so environments sharing a
+  # cluster never collide. The pull role trust policy pins exactly this:
+  # sub = system:serviceaccount:<env namespace>:registry-puller-<instance name>
+  service_account = "registry-puller-${replace(lower(local.name), "_", "-")}"
+  rbac_name       = "${local.service_account}-${local.env_namespace}"
 
   # Opt-in: also write each secret to `default` labelled for the pre-existing
   # facets-secret-copier, which replicates it into every namespace.
@@ -29,10 +28,14 @@ locals {
         coalescelist(coalesce(r.namespaces, []), [local.env_namespace]),
         local.copy_to_all_namespaces ? ["default"] : []
       ))
-      schedule    = coalesce(r.schedule, "0 */6 * * *")
+      schedule    = "5 */${r.refresh_interval_hours} * * *"
       secret_name = module.name[key].name
     }
   }
+
+  # Existing pull secrets (Docker Hub, GAR, ACR, ...) passed through to the
+  # output unchanged, so services keep them after moving off 1.0.
+  additional_pull_secrets = distinct(var.instance.spec.additional_pull_secrets)
 
   # target namespace => pull secret names this module owns there (RBAC scope)
   namespace_secrets = {
@@ -60,12 +63,14 @@ locals {
 
   node_pool     = var.inputs.kubernetes_node_pool_details
   node_selector = coalesce(local.node_pool.node_selector, {})
-  tolerations = [
-    for t in values(coalesce(local.node_pool.taints, {})) : {
+  # Same default as 1.0: with no node pool taints, tolerate everything so the
+  # install Job is never stuck Pending on clusters with only tainted pools.
+  tolerations = length(coalesce(local.node_pool.taints, {})) > 0 ? [
+    for t in values(local.node_pool.taints) : {
       key      = t.key
       operator = "Equal"
       value    = t.value
       effect   = t.effect
     }
-  ]
+  ] : [{ key = null, operator = "Exists", value = null, effect = null }]
 }

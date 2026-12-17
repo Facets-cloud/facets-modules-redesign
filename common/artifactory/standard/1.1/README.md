@@ -22,23 +22,27 @@ has the same shape as 1.0, so consumers such as service and ingress keep working
 
 ```mermaid
 flowchart LR
-  CJ[CronJob / initial Job<br/>facets-system] -->|projected SA token<br/>aud sts.amazonaws.com| STS[AWS STS<br/>AssumeRoleWithWebIdentity]
+  CJ[CronJob / initial Job<br/>environment namespace] -->|projected SA token<br/>aud sts.amazonaws.com| STS[AWS STS<br/>AssumeRoleWithWebIdentity]
   STS --> ECR[ecr:GetAuthorizationToken]
   ECR -->|token| CJ
   CJ -->|server-side apply| S[dockerconfigjson Secret<br/>target namespaces]
 ```
 
-- Namespace `facets-system`, created when `create_system_namespace` is true (the default).
-  Turn the flag off if the namespace already exists.
-- ServiceAccount `facets-system/registry-puller`. The name is fixed because the IAM trust
-  policy pins it. Use only one artifactories 1.1 instance per cluster.
-- One Role and RoleBinding per target namespace. They allow `create` on secrets, plus
+- ServiceAccount `registry-puller-<resource name>` in the environment namespace. It is
+  per instance, so environments sharing a cluster (dependent or ephemeral environments)
+  never collide. The pull role's trust policy pins it as
+  `system:serviceaccount:<environment namespace>:registry-puller-<resource name>`
+  (underscores in the resource name become `-`).
+- One Role and RoleBinding (`registry-puller-<resource name>-<environment namespace>`) per
+  target namespace. They allow `create` on secrets, plus
   `get` and `patch` on the named pull secrets only. Nothing is granted cluster-wide, and
   there is no `list` or `delete`.
 - Per registry:
-  - a CronJob (every 6h by default; ECR tokens last 12h)
+  - a CronJob, every `refresh_interval_hours` (default 4, at most 11; ECR tokens last 12h)
   - a Job that runs once at install, so pulls work before the first scheduled run. The
     release fails if the pull role is not usable yet.
+- Pods tolerate the node pool's taints, or every taint when no node pool is given (same
+  default as 1.0), so they schedule on clusters with only tainted pools.
 
 Each run works in two steps, and the existing secret changes only if the run succeeds:
 
@@ -63,13 +67,13 @@ capabilities.
 
 | Field | Required | Default | Notes |
 |---|---|---|---|
-| `create_system_namespace` | no | `true` | Create `facets-system`. If `false`, `facets-system` must already exist. |
 | `copy_to_all_namespaces` | no | `false` | Also write each secret to `default` labelled `secret-copier=yes` (see below). |
+| `additional_pull_secrets` | no | `[]` | Existing non-ECR pull secret names passed through to the output (see Migrating). |
 | `registries.<key>.registry` | yes | | e.g. `111122223333.dkr.ecr.us-east-1.amazonaws.com` |
 | `registries.<key>.role_arn` | yes | | Pull role for this cluster (below). |
 | `registries.<key>.region` | no | from `registry` | |
 | `registries.<key>.namespaces` | no | environment namespace | Each namespace must exist. |
-| `registries.<key>.schedule` | no | `0 */6 * * *` | Cron schedule. |
+| `registries.<key>.refresh_interval_hours` | no | `4` | 1 to 11. |
 
 ### Namespace coverage
 
@@ -85,6 +89,8 @@ facets-iac clusters) then replicates it into every namespace, including new ones
   secret to `default`.
 - Security trade-off: the copier holds cluster-wide `secrets:*` RBAC. Prefer explicit
   `namespaces` where you can.
+- Secret names do not include the environment, so turn the flag on in only one
+  environment per cluster.
 
 ### Install-time Job
 
@@ -131,7 +137,7 @@ The trust policy below uses `<issuer-host-and-path>`, which is the issuer withou
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {
-        "<issuer-host-and-path>:sub": "system:serviceaccount:facets-system:registry-puller",
+        "<issuer-host-and-path>:sub": "system:serviceaccount:<environment namespace>:registry-puller-<resource name>",
         "<issuer-host-and-path>:aud": "sts.amazonaws.com"
       }
     }
@@ -156,11 +162,22 @@ the repositories this cluster pulls:
 }
 ```
 
-Put the role ARN in `role_arn`.
+Put the role ARN in `role_arn`. Several environments on one cluster can share one pull
+role: list each environment's subject in the `sub` condition (`StringEquals` accepts a list).
 
 ## Migrating from 1.0
 
-Secret names are the same as 1.0 for the same resource and registry key. Moving an ECR
-registry from 1.0 to 1.1 overwrites the existing secret in place: server-side apply with
-`--force-conflicts` takes it over. Workloads keep their `imagePullSecrets`. Docker Hub and
-other non-ECR registries are still served by 1.0.
+1. **Use the 1.0 registry name as the 1.1 key.** The secret name is derived from the
+   resource name and the key, so `registries.<1.0 registry name>` keeps the same secret
+   name. The 1.0 ECR secret is overwritten in place (server-side apply with
+   `--force-conflicts`), and workloads keep their `imagePullSecrets`.
+2. **Non-ECR registries are not carried over.** 1.1 does not read the deployment context,
+   so Docker Hub, GAR, ACR and other key-based registries that 1.0 included (for example
+   through `include_all`) are dropped. Their Terraform-managed secrets are deleted on the
+   switch, and services, which take one artifactories input, get `ImagePullBackOff`. Before
+   switching, create those secrets another way (for example the `kubernetes_secret`
+   module) and list their names in `additional_pull_secrets`. A non-ECR host in
+   `registries` fails validation with this guidance.
+3. **After the move, clean up the key path:** delete the old IAM user and its access key
+   that 1.0 used for this registry, and remove the key-based registry entry from the
+   control plane.
