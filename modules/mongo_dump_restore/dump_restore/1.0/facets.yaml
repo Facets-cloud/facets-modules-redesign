@@ -239,6 +239,29 @@ spec:
       patternProperties:
         "^[a-zA-Z0-9_-]+$":
           type: object
+          properties:
+            key:
+              type: string
+              title: Key
+            operator:
+              type: string
+              title: Operator
+              enum:
+                - Equal
+                - Exists
+            value:
+              type: string
+              title: Value
+            effect:
+              type: string
+              title: Effect
+              enum:
+                - NoSchedule
+                - PreferNoSchedule
+                - NoExecute
+            toleration_seconds:
+              type: integer
+              title: Toleration Seconds
     helm_release:
       type: object
       title: Helm Release Settings

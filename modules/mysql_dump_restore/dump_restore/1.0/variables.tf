@@ -18,7 +18,7 @@ variable "instance" {
       namespace   = optional(string, "default")
       options     = optional(any, {})
       slack       = optional(any, {})
-      tolerations = optional(object({}), {})
+      tolerations = optional(any, {})
       helm_release = optional(object({
         timeout     = optional(number, 300)
         wait        = optional(bool, false)
