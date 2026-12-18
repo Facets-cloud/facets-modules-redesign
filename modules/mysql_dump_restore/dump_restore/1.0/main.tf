@@ -5,7 +5,12 @@ locals {
 
   namespace    = coalesce(try(local.spec.namespace, null), "default")
   runner_image = coalesce(try(local.spec.image, null), "mysql:8.4")
-  tolerations  = coalesce(try([for _, toleration in local.spec.tolerations : toleration], null), [])
+  tolerations = try([
+    for _, t in local.spec.tolerations : merge(
+      { for k in ["key", "operator", "value", "effect"] : k => t[k] if try(t[k], null) != null },
+      try(t.toleration_seconds, null) != null ? { tolerationSeconds = t.toleration_seconds } : {}
+    )
+  ], [])
 
   options                      = coalesce(try(local.spec.options, null), {})
   allow_target_reset           = coalesce(try(local.options.allow_target_reset, null), false)
