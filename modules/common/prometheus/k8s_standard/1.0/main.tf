@@ -15,9 +15,22 @@ resource "random_password" "grafana_admin" {
   special = false
 }
 
+# Alertmanager reads the control plane token from this secret. Keep it out of the
+# Helm values: Terraform prints those in plan and release logs.
+resource "kubernetes_secret_v1" "cc_auth" {
+  metadata {
+    name      = local.cc_auth_secret_name
+    namespace = local.alertmanager_namespace
+  }
+
+  data = {
+    token = local.cc_auth_token
+  }
+}
+
 # Deploy kube-prometheus-stack
 resource "helm_release" "prometheus-operator" {
-  depends_on      = [module.prometheus-pvc, module.alertmanager-pvc]
+  depends_on      = [module.prometheus-pvc, module.alertmanager-pvc, kubernetes_secret_v1.cc_auth]
   wait            = true
   name            = module.name.name
   repository      = "https://prometheus-community.github.io/helm-charts"
@@ -78,7 +91,7 @@ resource "helm_release" "prometheus-operator" {
       }
     }),
     yamlencode(local.valuesSpec),         # User's custom values (other than alertmanager.config)
-    yamlencode(local.alertmanager_config) # Alertmanager config with concatenated receivers
+    yamlencode(local.alertmanager_config) # Alertmanager config with concatenated receivers and the token secret
 
   ]
 }
